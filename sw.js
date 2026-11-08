@@ -1,5 +1,5 @@
-// Khobgoh Modern Service Worker v3.7 (Network-first for scripts & updates)
-const CACHE_NAME = "khobgoh-pwa-v3.7";
+// Khobgoh Modern Service Worker v3.8 (Network-first for scripts & updates)
+const CACHE_NAME = "khobgoh-pwa-v3.8";
 const ASSETS = [
   "./",
   "./index.html",

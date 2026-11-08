@@ -53,7 +53,7 @@ export function renderCleanliness() {
             </div>
           </div>
         </div>
-        ${store.canManageRooms() ? `
+        ${store.canManageSupervisors() ? `
           <button class="btn btn-secondary btn-sm" onclick="window.khobgoh.openSetInspectorModal()">
             ${hasInspector ? 'Ивази масъул' : 'Таъин кардани масъул'}
           </button>

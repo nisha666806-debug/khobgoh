@@ -1,11 +1,10 @@
-// Khobgoh Settings View v3.0
-import { store } from "../store.js";
-import { syncManager } from "../sync.js";
+// Khobgoh Settings View v3.8
+import { store } from "../store.js?v=3.8";
+import { syncManager } from "../sync.js?v=3.8";
 
 export function renderSettings() {
   const t = (k) => store.t(k);
   const state = store.state;
-  const supervisors = store.state.supervisors;
 
   return `
     <div class="page-container" style="max-width:800px;">
@@ -14,7 +13,7 @@ export function renderSettings() {
         <p style="margin:0; color:var(--text-muted); font-size:14px;">${t('settings_subtitle')}</p>
       </div>
 
-      <!-- Cloud Synchronization & Account (Moved from Topbar/Dashboard - Requirement 3) -->
+      <!-- Cloud Synchronization & Account -->
       <div class="card" style="margin-bottom:20px; border-left:4px solid var(--primary);">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
           <div>
@@ -65,43 +64,6 @@ export function renderSettings() {
             </button>
           </div>
         `}
-      </div>
-
-      <!-- Official User Profile & Role (Requirement 7: Security - No Arbitrary Switching) -->
-      <div class="card" style="margin-bottom:20px; border-left:4px solid var(--emerald-600);">
-        <h3 style="margin:0 0 6px 0; font-size:16px; font-weight:700;">👤 Ҳисоб ва вазифаи расмии корманд</h3>
-        <p style="margin:0 0 14px 0; font-size:13px; color:var(--text-muted);">
-          Вазифаи ҳар як корманд аз рӯи бақайдгирии расмии ӯ муайян карда мешавад ва худсарона иваз карда намешавад.
-        </p>
-
-        <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--surface-muted); border-radius:var(--radius-md); flex-wrap:wrap; gap:10px;">
-          <div>
-            <div style="font-size:12px; color:var(--text-muted);">Вазифаи тасдиқшудаи шумо:</div>
-            <div style="font-size:16px; font-weight:800; color:var(--emerald-800); margin-top:2px; display:flex; align-items:center; gap:6px;">
-              <span>${state.activeRole === 'manager' ? '💼 Мудир (Админ)' : state.activeRole === 'head' ? '👑 Сармураббӣ' : '👔 Мураббӣ'}</span>
-              <span class="status-pill status-active" style="font-size:10px;">Фаъол</span>
-            </div>
-          </div>
-          <div style="font-size:12px; color:var(--text-muted); max-width:280px; line-height:1.4;">
-            🔒 Иваз кардани вазифаи мураббиён танҳо дар бахши расмии <b>«Мураббиён»</b> аз ҷониби Мудир ва Сармураббӣ иҷро карда мешавад.
-          </div>
-        </div>
-      </div>
-
-      <!-- Designations: Cleanliness Inspector -->
-      <div class="card" style="margin-bottom:20px;">
-        <h3 style="margin:0 0 8px 0; font-size:16px; font-weight:700;">🛡️ ${t('settings_clean_inspector')}</h3>
-        <p style="margin:0 0 14px 0; font-size:13px; color:var(--text-muted);">Танзими мураббие, ки масъули гузаронидани озмуни тозагӣ ва гузоштани холҳо мебошад:</p>
-
-        <div class="form-group">
-          <select class="form-control" onchange="window.khobgoh.setCleanlinessInspector(this.value)">
-            ${supervisors.map(s => `
-              <option value="${s.id}" ${state.cleanlinessInspectorId === s.id ? 'selected' : ''}>
-                ${s.name} (${s.role === 'head' ? 'Сармураббӣ' : 'Мураббӣ'}) — ${s.phone}
-              </option>
-            `).join('')}
-          </select>
-        </div>
       </div>
 
       <!-- Preferences: Lang & Theme -->

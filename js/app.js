@@ -1,17 +1,17 @@
-// Khobgoh Main Application Controller v3.7
-import { store } from "./store.js?v=3.7";
-import { syncManager } from "./sync.js?v=3.7";
-import { renderDashboard } from "./views/dashboard.js?v=3.7";
-import { renderStudents } from "./views/students.js?v=3.7";
-import { renderRooms } from "./views/rooms.js?v=3.7";
-import { renderAttendance } from "./views/attendance.js?v=3.7";
-import { renderActivities } from "./views/activities.js?v=3.7";
-import { renderViolations } from "./views/violations.js?v=3.7";
-import { renderCleanliness } from "./views/cleanliness.js?v=3.7";
-import { renderRoster } from "./views/roster.js?v=3.7";
-import { renderSupervisors } from "./views/supervisors.js?v=3.7";
-import { renderTea } from "./views/tea.js?v=3.7";
-import { renderSettings } from "./views/settings.js?v=3.7";
+// Khobgoh Main Application Controller v3.8
+import { store } from "./store.js?v=3.8";
+import { syncManager } from "./sync.js?v=3.8";
+import { renderDashboard } from "./views/dashboard.js?v=3.8";
+import { renderStudents } from "./views/students.js?v=3.8";
+import { renderRooms } from "./views/rooms.js?v=3.8";
+import { renderAttendance } from "./views/attendance.js?v=3.8";
+import { renderActivities } from "./views/activities.js?v=3.8";
+import { renderViolations } from "./views/violations.js?v=3.8";
+import { renderCleanliness } from "./views/cleanliness.js?v=3.8";
+import { renderRoster } from "./views/roster.js?v=3.8";
+import { renderSupervisors } from "./views/supervisors.js?v=3.8";
+import { renderTea } from "./views/tea.js?v=3.8";
+import { renderSettings } from "./views/settings.js?v=3.8";
 
 // Toast notifications
 export function showToast(message, type = "success") {
@@ -143,7 +143,7 @@ function renderApp() {
             ${t('nav_roster')}
           </button>
 
-          ${(state.activeRole === 'manager' || state.activeRole === 'head') ? `
+          ${state.activeRole === 'manager' ? `
             <button class="nav-link ${state.currentPage === 'supervisors' ? 'active' : ''}" onclick="window.khobgoh.navigate('supervisors')">
               <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
               ${t('nav_supervisors')}
@@ -535,7 +535,10 @@ window.khobgoh = {
 
   // Supervisor CRUD Modals
   openAddSupervisorModal() {
-    if (!store.canManageStudents()) return;
+    if (!store.canManageSupervisors()) {
+      showToast("Дастрасӣ танҳо барои Мудир (Админ) аст!", "error");
+      return;
+    }
     const supervisorRooms = store.state.rooms.filter(r => r.type === 'supervisor');
 
     const body = `
@@ -635,7 +638,10 @@ window.khobgoh = {
   },
 
   openEditSupervisorModal(id) {
-    if (!store.canManageStudents()) return;
+    if (!store.canManageSupervisors()) {
+      showToast("Дастрасӣ танҳо барои Мудир (Админ) аст!", "error");
+      return;
+    }
     const sup = store.state.supervisors.find(s => s.id === id);
     if (!sup) return;
     const supervisorRooms = store.state.rooms.filter(r => r.type === 'supervisor');
@@ -704,7 +710,7 @@ window.khobgoh = {
 
   deleteSupervisor(id) {
     if (!store.canManageSupervisors()) {
-      showToast("Дастрасӣ танҳо барои Мудир ва Сармураббӣ!", "error");
+      showToast("Дастрасӣ танҳо барои Мудир (Админ) аст!", "error");
       return;
     }
     const sup = store.state.supervisors.find(s => s.id === id);
@@ -722,7 +728,7 @@ window.khobgoh = {
 
   toggleSupervisorRole(id) {
     if (!store.canManageSupervisors()) {
-      showToast("Дастрасӣ танҳо барои Мудир ва Сармураббӣ!", "error");
+      showToast("Дастрасӣ танҳо барои Мудир (Админ) аст!", "error");
       return;
     }
     const sup = store.state.supervisors.find(s => s.id === id);
@@ -884,7 +890,10 @@ window.khobgoh = {
 
   // Cleanliness Inspector
   openSetInspectorModal() {
-    if (!store.canManageStudents()) return;
+    if (!store.canManageSupervisors()) {
+      showToast("Дастрасӣ танҳо барои Мудир (Админ) аст!", "error");
+      return;
+    }
     const supervisors = store.state.supervisors;
 
     const body = `

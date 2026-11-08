@@ -1,9 +1,9 @@
-// Khobgoh Central State Store with LocalStorage persistence v3.7
-import { initialData } from "./data.js?v=3.7";
-import { translations } from "./translations.js?v=3.7";
-import { syncManager } from "./sync.js?v=3.7";
+// Khobgoh Central State Store with LocalStorage persistence v3.8
+import { initialData } from "./data.js?v=3.8";
+import { translations } from "./translations.js?v=3.8";
+import { syncManager } from "./sync.js?v=3.8";
 
-const STORAGE_KEY = "khobgoh_state_v3_7";
+const STORAGE_KEY = "khobgoh_state_v3_8";
 
 class Store {
   constructor() {
@@ -14,7 +14,7 @@ class Store {
   loadState() {
     try {
       if (typeof localStorage !== 'undefined') {
-        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("khobgoh_state_v3_6") || localStorage.getItem("khobgoh_state_v3_5");
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("khobgoh_state_v3_7") || localStorage.getItem("khobgoh_state_v3_6");
         if (saved) {
           const parsed = JSON.parse(saved);
           return {
@@ -82,7 +82,7 @@ class Store {
   }
 
   canManageSupervisors() {
-    return this.state.activeRole === "manager" || this.state.activeRole === "head";
+    return this.state.activeRole === "manager"; // Strict Admin (Мудир) privilege only
   }
 
   canManageTea() {
@@ -309,8 +309,8 @@ class Store {
 
   // --- Supervisors CRUD ---
   addSupervisor(sup) {
-    if (!this.canManageStudents()) {
-      throw new Error("Танҳо Мудир ё Сармураббӣ метавонанд мураббии навро илова кунанд.");
+    if (!this.canManageSupervisors()) {
+      throw new Error("Танҳо Мудир (Админ) метавонад мураббии навро илова кунад.");
     }
     const id = "sup_" + Date.now();
     const newSup = {
@@ -328,16 +328,16 @@ class Store {
   }
 
   updateSupervisor(id, updates) {
-    if (!this.canManageStudents()) {
-      throw new Error("Танҳо Мудир ё Сармураббӣ метавонанд маълумоти мураббиро таҳрир кунанд.");
+    if (!this.canManageSupervisors()) {
+      throw new Error("Танҳо Мудир (Админ) метавонад маълумоти мураббиро таҳрир кунад.");
     }
     this.state.supervisors = this.state.supervisors.map(s => s.id === id ? { ...s, ...updates } : s);
     this.saveState();
   }
 
   deleteSupervisor(id) {
-    if (!this.canManageStudents()) {
-      throw new Error("Танҳо Мудир метавонад мураббиро хориҷ кунад.");
+    if (!this.canManageSupervisors()) {
+      throw new Error("Танҳо Мудир (Админ) метавонад мураббиро хориҷ кунад.");
     }
     this.state.supervisors = this.state.supervisors.filter(s => s.id !== id);
     // If deleted supervisor was cleanliness inspector, reset

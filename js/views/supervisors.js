@@ -1,5 +1,5 @@
-// Khobgoh Supervisors View v3.0 (Restricted to Manager & Head Supervisor)
-import { store } from "../store.js";
+// Khobgoh Supervisors View v3.8 (Restricted strictly to Manager / Admin)
+import { store } from "../store.js?v=3.8";
 
 export function renderSupervisors() {
   const t = (k) => store.t(k);
@@ -8,7 +8,7 @@ export function renderSupervisors() {
   const rooms = state.rooms || [];
   const canManage = store.canManageSupervisors();
 
-  // Strict permission check (Requirement 1)
+  // Strict permission check: Admin (Manager) only
   if (!canManage) {
     return `
       <div class="page-container">
@@ -16,7 +16,7 @@ export function renderSupervisors() {
           <div style="font-size:48px; margin-bottom:12px;">🔒</div>
           <h2 style="color:var(--text-main); margin:0 0 8px 0; font-size:20px; font-weight:800;">Дастрасӣ маҳдуд аст</h2>
           <p style="color:var(--text-muted); font-size:14px; margin:0 0 20px 0;">
-            Рӯйхат ва идоракунии мураббиён танҳо барои <b>Мудир (Админ)</b> ва <b>Сармураббӣ</b> дастрас мебошад.
+            Рӯйхат ва таъини вазифаи мураббиён танҳо дар салоҳияти <b>Мудир (Админ)</b> мебошад.
           </p>
           <button class="btn btn-primary" onclick="window.khobgoh.navigate('dashboard')">
             ← Ба саҳифаи асосӣ
@@ -85,7 +85,7 @@ export function renderSupervisors() {
         <div style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <h3 style="margin:0; font-size:16px; font-weight:700;">Рӯйхати расмии мураббиён</h3>
           <div style="font-size:12px; color:var(--text-muted);">
-            Намоён танҳо барои: <b>Админ</b> ва <b>Сармураббӣ</b>
+            Идоракунӣ ва таъини вазифаҳо танҳо барои: <b>Мудир (Админ)</b>
           </div>
         </div>
 
