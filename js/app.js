@@ -1,17 +1,17 @@
-// Khobgoh Main Application Controller v3.10
-import { store } from "./store.js?v=3.10";
-import { syncManager } from "./sync.js?v=3.10";
-import { renderDashboard } from "./views/dashboard.js?v=3.10";
-import { renderStudents } from "./views/students.js?v=3.10";
-import { renderRooms } from "./views/rooms.js?v=3.10";
-import { renderAttendance } from "./views/attendance.js?v=3.10";
-import { renderActivities } from "./views/activities.js?v=3.10";
-import { renderViolations } from "./views/violations.js?v=3.10";
-import { renderCleanliness } from "./views/cleanliness.js?v=3.10";
-import { renderRoster } from "./views/roster.js?v=3.10";
-import { renderSupervisors } from "./views/supervisors.js?v=3.10";
-import { renderTea } from "./views/tea.js?v=3.10";
-import { renderSettings } from "./views/settings.js?v=3.10";
+// Khobgoh Main Application Controller v3.11
+import { store } from "./store.js?v=3.11";
+import { syncManager } from "./sync.js?v=3.11";
+import { renderDashboard } from "./views/dashboard.js?v=3.11";
+import { renderStudents } from "./views/students.js?v=3.11";
+import { renderRooms } from "./views/rooms.js?v=3.11";
+import { renderAttendance } from "./views/attendance.js?v=3.11";
+import { renderActivities } from "./views/activities.js?v=3.11";
+import { renderViolations } from "./views/violations.js?v=3.11";
+import { renderCleanliness } from "./views/cleanliness.js?v=3.11";
+import { renderRoster } from "./views/roster.js?v=3.11";
+import { renderSupervisors } from "./views/supervisors.js?v=3.11";
+import { renderTea } from "./views/tea.js?v=3.11";
+import { renderSettings } from "./views/settings.js?v=3.11";
 
 // Toast notifications
 export function showToast(message, type = "success") {
@@ -1354,24 +1354,48 @@ window.khobgoh = {
     showToast(sup ? `${sup.name} сардори Ҳуҷраи ${roomId} таъин шуд!` : "Сардори ҳуҷра бекор карда шуд.", "success");
   },
 
-  // Simple Breakfast & Dinner Tea Menu Actions
-  openAddTeaMenuModal(defaultMeal = 'breakfast') {
+  // Weekly Breakfast & Dinner Kitchen Menu Actions
+  selectedKitchenDay: "",
+
+  changeKitchenDayFilter(day) {
+    window.khobgoh.selectedKitchenDay = day;
+    renderApp();
+  },
+
+  openAddTeaMenuModal(defaultDay = 'mon', defaultMeal = 'breakfast') {
+    const days = [
+      { key: "mon", label: "Душанбе" },
+      { key: "tue", label: "Сешанбе" },
+      { key: "wed", label: "Чоршанбе" },
+      { key: "thu", label: "Панҷшанбе" },
+      { key: "fri", label: "Ҷумъа" },
+      { key: "sat", label: "Шанбе" },
+      { key: "sun", label: "Якшанбе" }
+    ];
     const body = `
       <form id="teaMenuForm" onsubmit="window.khobgoh.submitNewTeaMenuItem(event)">
-        <div class="form-group">
-          <label class="form-label">Вақт *</label>
-          <select id="teaMenuMeal" class="form-control" required>
-            <option value="breakfast" ${defaultMeal === 'breakfast' ? 'selected' : ''}>☀️ Субҳона</option>
-            <option value="dinner" ${defaultMeal === 'dinner' ? 'selected' : ''}>🌙 Шом</option>
-          </select>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label class="form-label">Рӯзи ҳафта *</label>
+            <select id="teaMenuDay" class="form-control" required>
+              ${days.map(d => `<option value="${d.key}" ${defaultDay === d.key ? 'selected' : ''}>${d.label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Вақт *</label>
+            <select id="teaMenuMeal" class="form-control" required>
+              <option value="breakfast" ${defaultMeal === 'breakfast' ? 'selected' : ''}>☀️ Субҳона</option>
+              <option value="dinner" ${defaultMeal === 'dinner' ? 'selected' : ''}>🌙 Шом</option>
+            </select>
+          </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Номи хӯрок / чой *</label>
-          <input type="text" id="teaMenuTitle" class="form-control" required placeholder="Масалан: Ширчой ва нон">
+          <label class="form-label">Номи хӯрок *</label>
+          <input type="text" id="teaMenuTitle" class="form-control" required placeholder="Масалан: Тухм, Ширчой, Ош, Шӯрбо">
         </div>
         <div class="form-group">
           <label class="form-label">Эзоҳ (ихтиёрӣ)</label>
-          <input type="text" id="teaMenuNote" class="form-control" placeholder="Масалан: Бо қаймоқ ва равған">
+          <input type="text" id="teaMenuNote" class="form-control" placeholder="Масалан: Бо нон ва салат">
         </div>
       </form>
     `;
@@ -1379,21 +1403,22 @@ window.khobgoh = {
       <button class="btn btn-secondary" onclick="window.khobgoh.closeModal()">Бекор кардан</button>
       <button class="btn btn-primary" onclick="window.khobgoh.submitNewTeaMenuItem()">Сабт кардан</button>
     `;
-    openModal("Илова ба меню", body, footer);
+    openModal("Илова ба менюи ошхона", body, footer);
   },
 
   submitNewTeaMenuItem(e) {
     if (e && e.preventDefault) e.preventDefault();
+    const day = document.getElementById("teaMenuDay")?.value || "mon";
     const meal = document.getElementById("teaMenuMeal")?.value || "breakfast";
     const title = document.getElementById("teaMenuTitle")?.value.trim();
     const note = document.getElementById("teaMenuNote")?.value.trim() || "";
     if (!title) {
-      showToast("Лутфан номи хӯрок ё чойро нависед!", "error");
+      showToast("Лутфан номи хӯрокро нависед!", "error");
       return;
     }
-    store.addTeaMenuItem({ meal, title, note });
+    store.addTeaMenuItem({ day, meal, title, note });
     closeModal();
-    showToast("Ба меню илова шуд!", "success");
+    showToast("Ба менюи ошхона илова шуд!", "success");
     renderApp();
   },
 
@@ -1401,17 +1426,36 @@ window.khobgoh = {
     const item = (store.state.tea?.menu || []).find(x => x.id === id);
     if (!item) return;
 
+    const days = [
+      { key: "mon", label: "Душанбе" },
+      { key: "tue", label: "Сешанбе" },
+      { key: "wed", label: "Чоршанбе" },
+      { key: "thu", label: "Панҷшанбе" },
+      { key: "fri", label: "Ҷумъа" },
+      { key: "sat", label: "Шанбе" },
+      { key: "sun", label: "Якшанбе" }
+    ];
+    const currentDay = item.day || "mon";
+
     const body = `
       <form id="editTeaMenuForm" onsubmit="window.khobgoh.saveTeaMenuEdits('${id}', event)">
-        <div class="form-group">
-          <label class="form-label">Вақт *</label>
-          <select id="editTeaMenuMeal" class="form-control" required>
-            <option value="breakfast" ${item.meal === 'breakfast' ? 'selected' : ''}>☀️ Субҳона</option>
-            <option value="dinner" ${item.meal === 'dinner' ? 'selected' : ''}>🌙 Шом</option>
-          </select>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label class="form-label">Рӯзи ҳафта *</label>
+            <select id="editTeaMenuDay" class="form-control" required>
+              ${days.map(d => `<option value="${d.key}" ${currentDay === d.key ? 'selected' : ''}>${d.label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Вақт *</label>
+            <select id="editTeaMenuMeal" class="form-control" required>
+              <option value="breakfast" ${item.meal === 'breakfast' ? 'selected' : ''}>☀️ Субҳона</option>
+              <option value="dinner" ${item.meal === 'dinner' ? 'selected' : ''}>🌙 Шом</option>
+            </select>
+          </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Номи хӯрок / чой *</label>
+          <label class="form-label">Номи хӯрок *</label>
           <input type="text" id="editTeaMenuTitle" class="form-control" value="${item.title || ''}" required>
         </div>
         <div class="form-group">
@@ -1424,18 +1468,19 @@ window.khobgoh = {
       <button class="btn btn-secondary" onclick="window.khobgoh.closeModal()">Бекор кардан</button>
       <button class="btn btn-primary" onclick="window.khobgoh.saveTeaMenuEdits('${id}')">Сабт кардан</button>
     `;
-    openModal("Таҳрири меню", body, footer);
+    openModal("Таҳрири менюи ошхона", body, footer);
   },
 
   saveTeaMenuEdits(id, e) {
     if (e && e.preventDefault) e.preventDefault();
+    const day = document.getElementById("editTeaMenuDay")?.value || "mon";
     const meal = document.getElementById("editTeaMenuMeal")?.value || "breakfast";
     const title = document.getElementById("editTeaMenuTitle")?.value.trim();
     const note = document.getElementById("editTeaMenuNote")?.value.trim() || "";
     if (!title) return;
-    store.updateTeaMenuItem(id, { meal, title, note });
+    store.updateTeaMenuItem(id, { day, meal, title, note });
     closeModal();
-    showToast("Меню нав карда шуд!", "success");
+    showToast("Менюи ошхона нав карда шуд!", "success");
     renderApp();
   },
 

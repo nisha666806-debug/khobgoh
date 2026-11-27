@@ -1,5 +1,5 @@
 // Khobgoh Attendance View v2.2
-import { store } from "../store.js?v=3.10";
+import { store } from "../store.js?v=3.11";
 
 export function renderAttendance() {
   const t = (k) => store.t(k);

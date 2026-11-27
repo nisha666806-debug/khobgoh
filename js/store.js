@@ -1,7 +1,7 @@
-// Khobgoh Central State Store with LocalStorage persistence v3.10
-import { initialData } from "./data.js?v=3.10";
-import { translations } from "./translations.js?v=3.10";
-import { syncManager } from "./sync.js?v=3.10";
+// Khobgoh Central State Store with LocalStorage persistence v3.11
+import { initialData } from "./data.js?v=3.11";
+import { translations } from "./translations.js?v=3.11";
+import { syncManager } from "./sync.js?v=3.11";
 
 const STORAGE_KEY = "khobgoh_state_v3_10";
 
@@ -414,10 +414,11 @@ class Store {
     syncManager.syncMeta({ cleanlinessInspectorId: supervisorId });
   }
 
-  // --- Simple Breakfast & Dinner Tea Menu CRUD ---
-  addTeaMenuItem({ meal, title, note }) {
+  // --- Weekly Breakfast & Dinner Kitchen Menu CRUD ---
+  addTeaMenuItem({ day, meal, title, note }) {
     const newItem = {
       id: "menu_" + Date.now(),
+      day: day || "mon",
       meal: meal === "dinner" ? "dinner" : "breakfast",
       title: String(title || "").trim(),
       note: String(note || "").trim()

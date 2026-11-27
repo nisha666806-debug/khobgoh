@@ -1,5 +1,5 @@
 // Khobgoh Students View v3.0 (Bulletproof & Responsive)
-import { store } from "../store.js?v=3.10";
+import { store } from "../store.js?v=3.11";
 
 export function renderStudents() {
   const t = (k) => store.t(k);

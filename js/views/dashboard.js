@@ -1,5 +1,5 @@
 // Khobgoh Dashboard View v2.2
-import { store } from "../store.js?v=3.10";
+import { store } from "../store.js?v=3.11";
 
 export function renderDashboard() {
   const stats = store.getStats();
@@ -138,14 +138,23 @@ export function renderDashboard() {
           `}
 
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-            <div style="padding:12px; background:var(--surface-muted); border-radius:var(--radius-sm); text-align:center; cursor:pointer;" onclick="window.khobgoh.navigate('tea')" title="Менюи субҳона">
-              <div style="font-size:12px; color:var(--text-muted); margin-bottom:2px;">☀️ Субҳона</div>
-              <div style="font-weight:700; font-size:13px; color:var(--emerald-700);">${(store.state.tea?.menu || []).filter(m => m.meal === 'breakfast').length} номгӯй</div>
-            </div>
-            <div style="padding:12px; background:var(--surface-muted); border-radius:var(--radius-sm); text-align:center; cursor:pointer;" onclick="window.khobgoh.navigate('tea')" title="Менюи шом">
-              <div style="font-size:12px; color:var(--text-muted); margin-bottom:2px;">🌙 Шом</div>
-              <div style="font-weight:700; font-size:13px; color:var(--indigo-500);">${(store.state.tea?.menu || []).filter(m => m.meal === 'dinner').length} номгӯй</div>
-            </div>
+            ${(() => {
+              const dayMap = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+              const tk = dayMap[new Date().getDay()] || "mon";
+              const todayMenu = (store.state.tea?.menu || []).filter(m => (m.day || "mon") === tk);
+              const bList = todayMenu.filter(m => m.meal === 'breakfast').map(m => m.title).join(', ');
+              const dList = todayMenu.filter(m => m.meal === 'dinner').map(m => m.title).join(', ');
+              return `
+                <div style="padding:12px; background:var(--surface-muted); border-radius:var(--radius-sm); text-align:center; cursor:pointer;" onclick="window.khobgoh.navigate('tea')" title="Менюи ошхона — Субҳона">
+                  <div style="font-size:12px; color:var(--text-muted); margin-bottom:2px;">☀️ Субҳона (Имрӯз)</div>
+                  <div style="font-weight:700; font-size:13px; color:var(--emerald-700); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${bList || 'Таъин нашудааст'}</div>
+                </div>
+                <div style="padding:12px; background:var(--surface-muted); border-radius:var(--radius-sm); text-align:center; cursor:pointer;" onclick="window.khobgoh.navigate('tea')" title="Менюи ошхона — Шом">
+                  <div style="font-size:12px; color:var(--text-muted); margin-bottom:2px;">🌙 Шом (Имрӯз)</div>
+                  <div style="font-weight:700; font-size:13px; color:var(--indigo-500); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${dList || 'Таъин нашудааст'}</div>
+                </div>
+              `;
+            })()}
           </div>
         </div>
 

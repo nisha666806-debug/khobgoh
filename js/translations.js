@@ -18,7 +18,7 @@ export const translations = {
     nav_cleanliness: "Озмуни тозагӣ",
     nav_roster: "Навбатдорӣ",
     nav_supervisors: "Мураббиён",
-    nav_tea: "Чойнӯшӣ",
+    nav_tea: "Менюи ошхона",
     nav_settings: "Танзимот",
 
     // Dashboard
@@ -118,11 +118,11 @@ export const translations = {
     roster_alert_active: "🔔 Шумо имрӯз мураббии навбатдори хобгоҳ ҳастед!",
     roster_today: "Навбатдори имрӯз",
 
-    // Tea & Kitchen
-    tea_title: "Чойнӯшӣ ва ошхона",
-    tea_subtitle: "Навбатдории самовор, хӯрок ва захираи маҳсулот",
-    tea_samovar_duty: "Навбатдори чой",
-    tea_menu: "Менюи чойнӯшӣ",
+    // Kitchen Menu
+    tea_title: "Менюи ошхона",
+    tea_subtitle: "Менюи субҳона ва шом аз рӯи рӯзҳои ҳафта",
+    tea_samovar_duty: "Менюи ошхона",
+    tea_menu: "Менюи ошхона",
 
     // Settings
     settings_title: "Танзимоти система",
@@ -165,7 +165,7 @@ export const translations = {
     nav_cleanliness: "Cleanliness Cup",
     nav_roster: "Duty Roster",
     nav_supervisors: "Supervisors",
-    nav_tea: "Kitchen & Tea",
+    nav_tea: "Kitchen Menu",
     nav_settings: "Settings",
 
     // Dashboard

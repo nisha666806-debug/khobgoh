@@ -1,5 +1,5 @@
-// Khobgoh Supervisors View v3.10 (Restricted strictly to Manager / Admin)
-import { store } from "../store.js?v=3.10";
+// Khobgoh Supervisors View v3.11 (Restricted strictly to Manager / Admin)
+import { store } from "../store.js?v=3.11";
 
 export function renderSupervisors() {
   const t = (k) => store.t(k);

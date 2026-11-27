@@ -1,5 +1,5 @@
 // Khobgoh Rooms View v3.0 (Custom Room Numbering, Leaders & Supervisor Quarters)
-import { store } from "../store.js?v=3.10";
+import { store } from "../store.js?v=3.11";
 
 export function renderRooms() {
   const t = (k) => store.t(k);

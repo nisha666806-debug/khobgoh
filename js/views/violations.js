@@ -1,5 +1,5 @@
 // Khobgoh Violations View v2.4 (Without Severity / Бе дараҷа)
-import { store } from "../store.js?v=3.10";
+import { store } from "../store.js?v=3.11";
 
 export function renderViolations() {
   const t = (k) => store.t(k);
