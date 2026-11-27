@@ -1,17 +1,17 @@
-// Khobgoh Main Application Controller v3.9
-import { store } from "./store.js?v=3.9";
-import { syncManager } from "./sync.js?v=3.9";
-import { renderDashboard } from "./views/dashboard.js?v=3.9";
-import { renderStudents } from "./views/students.js?v=3.9";
-import { renderRooms } from "./views/rooms.js?v=3.9";
-import { renderAttendance } from "./views/attendance.js?v=3.9";
-import { renderActivities } from "./views/activities.js?v=3.9";
-import { renderViolations } from "./views/violations.js?v=3.9";
-import { renderCleanliness } from "./views/cleanliness.js?v=3.9";
-import { renderRoster } from "./views/roster.js?v=3.9";
-import { renderSupervisors } from "./views/supervisors.js?v=3.9";
-import { renderTea } from "./views/tea.js?v=3.9";
-import { renderSettings } from "./views/settings.js?v=3.9";
+// Khobgoh Main Application Controller v3.10
+import { store } from "./store.js?v=3.10";
+import { syncManager } from "./sync.js?v=3.10";
+import { renderDashboard } from "./views/dashboard.js?v=3.10";
+import { renderStudents } from "./views/students.js?v=3.10";
+import { renderRooms } from "./views/rooms.js?v=3.10";
+import { renderAttendance } from "./views/attendance.js?v=3.10";
+import { renderActivities } from "./views/activities.js?v=3.10";
+import { renderViolations } from "./views/violations.js?v=3.10";
+import { renderCleanliness } from "./views/cleanliness.js?v=3.10";
+import { renderRoster } from "./views/roster.js?v=3.10";
+import { renderSupervisors } from "./views/supervisors.js?v=3.10";
+import { renderTea } from "./views/tea.js?v=3.10";
+import { renderSettings } from "./views/settings.js?v=3.10";
 
 // Toast notifications
 export function showToast(message, type = "success") {
@@ -584,7 +584,43 @@ window.khobgoh = {
     showToast(`Навбатдорони рӯзи сабтшуда бо муваффақият таъин шуданд!`, "success");
   },
 
-  // Supervisor CRUD Modals (Admin-issued Login & Password)
+  // Supervisor CRUD Modals (Admin-issued Login & Password + Auto-Occupy Room Bed)
+  buildSupervisorBedOptions(roomId, selectedBed = null, excludeSupId = null) {
+    const cleanRoom = String(roomId || "201").trim();
+    const roomObj = (store.state.rooms || []).find(r => String(r.id) === cleanRoom);
+    const capacity = Number(roomObj?.capacity || 4);
+    const occupants = {};
+    (store.state.supervisors || []).forEach(s => {
+      if (s.id !== excludeSupId && String(s.room) === cleanRoom) {
+        occupants[Number(s.bed)] = s.name || "Мураббӣ";
+      }
+    });
+
+    let targetBed = Number(selectedBed);
+    if (!targetBed || occupants[targetBed]) {
+      targetBed = store.getFreeSupervisorBed(cleanRoom, 1, excludeSupId);
+    }
+
+    let html = "";
+    for (let b = 1; b <= capacity; b++) {
+      const occName = occupants[b];
+      if (occName) {
+        html += `<option value="${b}" disabled>Ҷойи №${b} — Банд (${occName})</option>`;
+      } else {
+        html += `<option value="${b}" ${b === targetBed ? 'selected' : ''}>Ҷойи №${b} — Холӣ ✅</option>`;
+      }
+    }
+    return html;
+  },
+
+  updateSupervisorBedOptions(roomSelectId, bedSelectId, excludeSupId = null) {
+    const roomId = document.getElementById(roomSelectId)?.value;
+    const bedEl = document.getElementById(bedSelectId);
+    if (roomId && bedEl) {
+      bedEl.innerHTML = this.buildSupervisorBedOptions(roomId, null, excludeSupId);
+    }
+  },
+
   generateSupervisorPassword(inputId) {
     const chars = "abcdefghjkmnpqrstuvwxyz23456789";
     let pass = "";
@@ -601,6 +637,7 @@ window.khobgoh = {
       return;
     }
     const supervisorRooms = store.state.rooms.filter(r => r.type === 'supervisor');
+    const firstRoomId = supervisorRooms[0]?.id || "201";
 
     const body = `
       <form id="addSupForm" onsubmit="window.khobgoh.submitNewSupervisor(event)">
@@ -641,13 +678,15 @@ window.khobgoh = {
           </div>
           <div class="form-group">
             <label class="form-label">Ҳуҷра</label>
-            <select id="newSupRoom" class="form-control">
-              ${supervisorRooms.map(r => `<option value="${r.id}">${r.name}</option>`).join('')}
+            <select id="newSupRoom" class="form-control" onchange="window.khobgoh.updateSupervisorBedOptions('newSupRoom', 'newSupBed')">
+              ${supervisorRooms.map(r => `<option value="${r.id}">${r.name} (№${r.id})</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Ҷой (1-4)</label>
-            <input type="number" id="newSupBed" min="1" max="4" value="1" class="form-control">
+            <label class="form-label">Ҷой (Кат)</label>
+            <select id="newSupBed" class="form-control">
+              ${this.buildSupervisorBedOptions(firstRoomId)}
+            </select>
           </div>
         </div>
       </form>
@@ -682,15 +721,16 @@ window.khobgoh = {
       return;
     }
 
-    store.addSupervisor({ name, phone, login, password, role, room, bed });
+    const created = store.addSupervisor({ name, phone, login, password, role, room, bed });
     closeModal();
+    renderApp();
 
     openModal("Мураббӣ илова шуд ✅", `
       <div style="text-align:center; padding:10px 0;">
         <div style="font-size:38px; margin-bottom:6px;">🔑</div>
         <h3 style="margin:0 0 6px 0; font-size:17px; font-weight:800; color:var(--emerald-800);">${name}</h3>
-        <p style="font-size:13px; color:var(--text-muted); margin:0 0 14px 0;">
-          Ин логин ва паролро ба мураббӣ диҳед, то ба барнома ворид шавад:
+        <p style="font-size:13px; color:var(--text-muted); margin:0 0 12px 0;">
+          Дар <b>Ҳуҷраи №${created.room}</b> (Ҷойи №${created.bed}) банд карда шуд!
         </p>
         <div style="background:var(--surface-muted); padding:14px; border-radius:10px; border:1px dashed var(--emerald-600); font-family:var(--font-mono); font-size:15px; text-align:left; display:inline-block; min-width:220px;">
           <div><b>Логин:</b> ${login}</div>
@@ -711,6 +751,7 @@ window.khobgoh = {
     const sup = store.state.supervisors.find(s => s.id === id);
     if (!sup) return;
     const supervisorRooms = store.state.rooms.filter(r => r.type === 'supervisor');
+    const currentRoomId = String(sup.room || supervisorRooms[0]?.id || "201");
 
     const body = `
       <form id="editSupForm" onsubmit="window.khobgoh.saveSupervisorEdits(event, '${sup.id}')">
@@ -751,13 +792,15 @@ window.khobgoh = {
           </div>
           <div class="form-group">
             <label class="form-label">Ҳуҷра</label>
-            <select id="editSupRoom" class="form-control">
-              ${supervisorRooms.map(r => `<option value="${r.id}" ${sup.room === r.id ? 'selected' : ''}>${r.name}</option>`).join('')}
+            <select id="editSupRoom" class="form-control" onchange="window.khobgoh.updateSupervisorBedOptions('editSupRoom', 'editSupBed', '${sup.id}')">
+              ${supervisorRooms.map(r => `<option value="${r.id}" ${String(sup.room) === String(r.id) ? 'selected' : ''}>${r.name} (№${r.id})</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Ҷой (1-4)</label>
-            <input type="number" id="editSupBed" min="1" max="4" value="${sup.bed || 1}" class="form-control">
+            <label class="form-label">Ҷой (Кат)</label>
+            <select id="editSupBed" class="form-control">
+              ${this.buildSupervisorBedOptions(currentRoomId, sup.bed, sup.id)}
+            </select>
           </div>
         </div>
       </form>
@@ -1403,249 +1446,6 @@ window.khobgoh = {
       store.deleteTeaMenuItem(id);
       showToast("Аз меню нест карда шуд!", "info");
       renderApp();
-    }
-  },
-
-  // Tea & Kitchen Actions (legacy)
-  selectedTeaClass: "",
-
-  changeTeaClassFilter(cls) {
-    window.khobgoh.selectedTeaClass = cls;
-    renderApp();
-  },
-
-  openAddTeaRecipeModal() {
-    if (!store.canManageTea()) {
-      showToast("Танҳо Сармураббӣ ё Мудир метавонанд менюи чойнӯширо илова кунанд!", "error");
-      return;
-    }
-    const body = `
-      <form id="teaRecipeForm" onsubmit="window.khobgoh.submitNewTeaRecipe(event)">
-        <div class="form-group">
-          <label class="form-label">Номи меню (чой ё хӯроки сабук) *</label>
-          <input type="text" id="recipeName" class="form-control" required placeholder="Масалан: Чойи кабуд бо лиму, Ширчой, Субҳонаи сабук">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Таркиби меню ва компонентҳо *</label>
-          <textarea id="recipeIngredients" class="form-control" rows="3" required placeholder="Чойи кабуди рақами 95, наъно, лиму, кулча, қаймоқ..."></textarea>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Вақти омодашавӣ / дамхӯрӣ *</label>
-          <input type="text" id="recipeTime" class="form-control" value="10 дақиқа" required placeholder="Масалан: 10 дақиқа, 15 дақиқа">
-        </div>
-      </form>
-    `;
-    const footer = `
-      <button class="btn btn-secondary" onclick="window.khobgoh.closeModal()">Бекор кардан</button>
-      <button class="btn btn-primary" onclick="window.khobgoh.submitNewTeaRecipe()">Сабт кардан</button>
-    `;
-    openModal("Иловаи ретсепти менюи чойнӯшӣ", body, footer);
-  },
-
-  submitNewTeaRecipe(e) {
-    if (e && e.preventDefault) e.preventDefault();
-    const name = document.getElementById("recipeName")?.value.trim();
-    const ingredients = document.getElementById("recipeIngredients")?.value.trim();
-    const time = document.getElementById("recipeTime")?.value.trim();
-    if (!name || !ingredients) return;
-    store.addTeaRecipe({ name, ingredients, time });
-    closeModal();
-    showToast(`Менюи «${name}» бомуваффақият сабт шуд!`, "success");
-  },
-
-  openEditTeaRecipeModal(id) {
-    if (!store.canManageTea()) return;
-    const r = (store.state.tea?.recipes || []).find(x => x.id === id);
-    if (!r) return;
-
-    const body = `
-      <form id="editTeaRecipeForm" onsubmit="window.khobgoh.saveTeaRecipeEdits('${id}', event)">
-        <div class="form-group">
-          <label class="form-label">Номи меню *</label>
-          <input type="text" id="editRecipeName" class="form-control" value="${r.name}" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Таркиби меню ва компонентҳо *</label>
-          <textarea id="editRecipeIngredients" class="form-control" rows="3" required>${r.ingredients || ''}</textarea>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Вақти омодашавӣ *</label>
-          <input type="text" id="editRecipeTime" class="form-control" value="${r.time || '10 дақиқа'}" required>
-        </div>
-      </form>
-    `;
-    const footer = `
-      <button class="btn btn-secondary" onclick="window.khobgoh.closeModal()">Бекор кардан</button>
-      <button class="btn btn-primary" onclick="window.khobgoh.saveTeaRecipeEdits('${id}')">Сабт кардан</button>
-    `;
-    openModal("Таҳрири ретсепти менюи чойнӯшӣ", body, footer);
-  },
-
-  saveTeaRecipeEdits(id, e) {
-    if (e && e.preventDefault) e.preventDefault();
-    const name = document.getElementById("editRecipeName")?.value.trim();
-    const ingredients = document.getElementById("editRecipeIngredients")?.value.trim();
-    const time = document.getElementById("editRecipeTime")?.value.trim();
-    if (!name || !ingredients) return;
-
-    store.updateTeaRecipe(id, { name, ingredients, time });
-    closeModal();
-    showToast("Менюи чойнӯшӣ нав карда шуд!", "success");
-  },
-
-  deleteTeaRecipe(id) {
-    if (!store.canManageTea()) return;
-    const r = (store.state.tea?.recipes || []).find(x => x.id === id);
-    if (!r) return;
-    if (confirm(`Оё мехоҳед менюи «${r.name}»-ро хориҷ кунед?`)) {
-      store.deleteTeaRecipe(id);
-      showToast(`Менюи чойнӯшӣ хориҷ карда шуд!`, "info");
-    }
-  },
-
-  openAddClassTeaModal() {
-    if (!store.canManageTea()) {
-      showToast("Танҳо Сармураббӣ ё Мудир метавонанд соати чойнӯширо таъин кунанд!", "error");
-      return;
-    }
-    const classes = ["Синфи 7", "Синфи 8", "Синфи 9", "Синфи 10", "Синфи 11"];
-
-    const body = `
-      <form id="addClassTeaForm" onsubmit="window.khobgoh.submitNewClassTea(event)">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label class="form-label">Синф *</label>
-            <select id="classTeaClass" class="form-control" required>
-              ${classes.map(c => `<option value="${c}">${c}</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Вақти хӯрок / Навбат *</label>
-            <select id="classTeaMeal" class="form-control" required>
-              <option value="Субҳона">Субҳона</option>
-              <option value="Нисфирӯзӣ">Нисфирӯзӣ</option>
-              <option value="Шомгоҳӣ">Шомгоҳӣ</option>
-              <option value="Шабона">Шабона (Чойнӯшии шабона)</option>
-            </select>
-          </div>
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label class="form-label">Соати чойнӯшӣ *</label>
-            <input type="text" id="classTeaTime" class="form-control" required placeholder="07:30 - 08:00">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Макон *</label>
-            <input type="text" id="classTeaPlace" class="form-control" value="Ошхонаи асосӣ" required>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Маълумот / Номгӯй / Эзоҳ</label>
-          <input type="text" id="classTeaNotes" class="form-control" placeholder="Масалан: Чойи кабуд, ширчой, кулчақанд">
-        </div>
-      </form>
-    `;
-
-    const footer = `
-      <button class="btn btn-secondary" onclick="window.khobgoh.closeModal()">Бекор кардан</button>
-      <button class="btn btn-primary" onclick="window.khobgoh.submitNewClassTea()">Сабт кардан</button>
-    `;
-
-    openModal("Иловаи соати чойнӯшӣ барои синф", body, footer);
-  },
-
-  submitNewClassTea(e) {
-    if (e && e.preventDefault) e.preventDefault();
-    const cls = document.getElementById("classTeaClass")?.value;
-    const meal = document.getElementById("classTeaMeal")?.value;
-    const time = document.getElementById("classTeaTime")?.value.trim();
-    const place = document.getElementById("classTeaPlace")?.value.trim();
-    const notes = document.getElementById("classTeaNotes")?.value.trim();
-
-    if (!cls || !time) return;
-
-    store.addClassTeaSchedule({ class: cls, meal, time, place, notes });
-    closeModal();
-    showToast(`Вақти чойнӯшии ${cls} бомуваффақият сабт шуд!`, "success");
-  },
-
-  openEditClassTeaModal(id) {
-    if (!store.canManageTea()) return;
-    const item = (store.state.tea?.classSchedule || []).find(x => x.id === id);
-    if (!item) return;
-    const classes = ["Синфи 7", "Синфи 8", "Синфи 9", "Синфи 10", "Синфи 11"];
-
-    const body = `
-      <form id="editClassTeaForm" onsubmit="window.khobgoh.saveClassTeaEdits('${id}', event)">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label class="form-label">Синф *</label>
-            <select id="editClassTeaClass" class="form-control" required>
-              ${classes.map(c => `<option value="${c}" ${item.class === c ? 'selected' : ''}>${c}</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Вақти хӯрок / Навбат *</label>
-            <select id="editClassTeaMeal" class="form-control" required>
-              <option value="Субҳона" ${item.meal === 'Субҳона' ? 'selected' : ''}>Субҳона</option>
-              <option value="Нисфирӯзӣ" ${item.meal === 'Нисфирӯзӣ' ? 'selected' : ''}>Нисфирӯзӣ</option>
-              <option value="Шомгоҳӣ" ${item.meal === 'Шомгоҳӣ' ? 'selected' : ''}>Шомгоҳӣ</option>
-              <option value="Шабона" ${item.meal === 'Шабона' ? 'selected' : ''}>Шабона (Чойнӯшии шабона)</option>
-            </select>
-          </div>
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label class="form-label">Соати чойнӯшӣ *</label>
-            <input type="text" id="editClassTeaTime" class="form-control" value="${item.time}" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Макон *</label>
-            <input type="text" id="editClassTeaPlace" class="form-control" value="${item.place || 'Ошхона'}" required>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Маълумот / Номгӯй / Эзоҳ</label>
-          <input type="text" id="editClassTeaNotes" class="form-control" value="${item.notes || ''}">
-        </div>
-      </form>
-    `;
-
-    const footer = `
-      <button class="btn btn-secondary" onclick="window.khobgoh.closeModal()">Бекор кардан</button>
-      <button class="btn btn-primary" onclick="window.khobgoh.saveClassTeaEdits('${id}')">Сабт кардан</button>
-    `;
-
-    openModal(`Таҳрири соати чойнӯшӣ (${item.class})`, body, footer);
-  },
-
-  saveClassTeaEdits(id, e) {
-    if (e && e.preventDefault) e.preventDefault();
-    const cls = document.getElementById("editClassTeaClass")?.value;
-    const meal = document.getElementById("editClassTeaMeal")?.value;
-    const time = document.getElementById("editClassTeaTime")?.value.trim();
-    const place = document.getElementById("editClassTeaPlace")?.value.trim();
-    const notes = document.getElementById("editClassTeaNotes")?.value.trim();
-
-    if (!cls || !time) return;
-
-    store.updateClassTeaSchedule(id, { class: cls, meal, time, place, notes });
-    closeModal();
-    showToast("Ҷадвали чойнӯшӣ нав карда шуд!", "success");
-  },
-
-  deleteClassTeaSchedule(id) {
-    if (!store.canManageTea()) return;
-    const item = (store.state.tea?.classSchedule || []).find(x => x.id === id);
-    if (!item) return;
-
-    if (confirm(`Оё мехоҳед вақти чойнӯшии ${item.class} (${item.meal} - ${item.time})-ро хориҷ кунед?`)) {
-      store.deleteClassTeaSchedule(id);
-      showToast("Вақти чойнӯшӣ хориҷ карда шуд!", "info");
     }
   },
 

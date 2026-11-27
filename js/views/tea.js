@@ -1,5 +1,5 @@
-// Khobgoh Tea Menu View v3.9 (Simple Breakfast & Dinner Menu)
-import { store } from "../store.js?v=3.9";
+// Khobgoh Tea Menu View v3.10 (Simple Breakfast & Dinner Menu)
+import { store } from "../store.js?v=3.10";
 
 export function renderTea() {
   const menu = (store.state.tea && Array.isArray(store.state.tea.menu)) ? store.state.tea.menu : [];

@@ -1,5 +1,5 @@
 // Khobgoh Duty Roster View v3.0 (2-3 Supervisors per day, appointed by Head Supervisor)
-import { store } from "../store.js";
+import { store } from "../store.js?v=3.10";
 
 export function renderRoster() {
   const t = (k) => store.t(k);

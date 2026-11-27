@@ -160,36 +160,8 @@ export const initialData = {
     { day: "sun", label: "Якшанбе", supervisors: [], active: false }
   ],
 
-  // Redesigned Tea & Kitchen state (Requirements 7 & 8)
+  // Simple Breakfast & Dinner Tea Menu
   tea: {
-    // Recipes managed and designated by Head Supervisor
-    recipes: [
-      { id: "rec_1", name: "Чойи кабуди кӯҳӣ бо лиму", ingredients: "Чойи сабз 95, райҳон, пудинаи кӯҳӣ, лиму", time: "10 дақиқа дам хӯрдан", author: "Сармураббӣ" },
-      { id: "rec_2", name: "Чойи сиёҳ бо шир (Ширчой)", ingredients: "Чойи сиёҳ, шири тару тоза, маска, каме намак", time: "15 дақиқа ҷӯшондан", author: "Сармураббӣ" },
-      { id: "rec_3", name: "Чойи занҷабил ва асал", ingredients: "Занҷабил (имбирь), оби ҷӯш, асали табиӣ, дорчин", time: "8 дақиқа дам хӯрдан", author: "Сармураббӣ" },
-      { id: "rec_4", name: "Чойи оромбахши гиёҳӣ", ingredients: "Гули бобуна, барги чой, пудина, шакар", time: "7 дақиқа дам хӯрдан", author: "Сармураббӣ" }
-    ],
-    // Specific class tea schedules (Grade 7, 8, 9, 10, 11)
-    classSchedule: [
-      { id: "ts_1", class: "Синфи 7", meal: "Субҳона", time: "07:00 - 07:30", place: "Ошхона / Чойхона", notes: "Чойи гарми ширин ва ширчой" },
-      { id: "ts_2", class: "Синфи 7", meal: "Шомгоҳӣ", time: "17:00 - 17:30", place: "Чойхонаи ошёнаи 1", notes: "Чойи кабуд ва қандолот" },
-      { id: "ts_3", class: "Синфи 7", meal: "Шабона", time: "20:30 - 21:00", place: "Ошхона", notes: "Чойи гиёҳии оромбахш пеш аз хоб" },
-
-      { id: "ts_4", class: "Синфи 8", meal: "Субҳона", time: "07:30 - 08:00", place: "Ошхона / Чойхона", notes: "Ширчой ва нони гарм" },
-      { id: "ts_5", class: "Синфи 8", meal: "Шомгоҳӣ", time: "17:30 - 18:00", place: "Чойхонаи ошёнаи 1", notes: "Чойи кабуди кӯҳӣ" },
-      { id: "ts_6", class: "Синфи 8", meal: "Шабона", time: "21:00 - 21:30", place: "Ошхона", notes: "Чойи сиёҳи ширин" },
-
-      { id: "ts_7", class: "Синфи 9", meal: "Субҳона", time: "07:45 - 08:15", place: "Ошхона / Чойхона", notes: "Чойи сиёҳ ва шири гарм" },
-      { id: "ts_8", class: "Синфи 9", meal: "Шомгоҳӣ", time: "18:00 - 18:30", place: "Чойхона", notes: "Чойи сабз ва меваи хушк" },
-      { id: "ts_9", class: "Синфи 9", meal: "Шабона", time: "21:15 - 21:45", place: "Ошхона", notes: "Чойи занҷабил" },
-
-      { id: "ts_10", class: "Синфи 10", meal: "Субҳона", time: "08:15 - 08:45", place: "Ошхона / Чойхона", notes: "Ширчой ва асал" },
-      { id: "ts_11", class: "Синфи 10", meal: "Шомгоҳӣ", time: "18:30 - 19:00", place: "Чойхона", notes: "Чойи лимудор" },
-      { id: "ts_12", class: "Синфи 10", meal: "Шабона", time: "21:30 - 22:00", place: "Ошхона", notes: "Чойи кабуд" },
-
-      { id: "ts_13", class: "Синфи 11", meal: "Субҳона", time: "08:30 - 09:00", place: "Ошхона / Чойхона", notes: "Чойи занҷабил ва шири гарм" },
-      { id: "ts_14", class: "Синфи 11", meal: "Шомгоҳӣ", time: "18:45 - 19:15", place: "Чойхона", notes: "Чойи кабуди тару тоза" },
-      { id: "ts_15", class: "Синфи 11", meal: "Шабона", time: "21:45 - 22:15", place: "Ошхона", notes: "Чойи оромбахш барои ММТ" }
-    ]
+    menu: []
   }
 };

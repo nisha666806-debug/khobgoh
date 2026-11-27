@@ -1,5 +1,5 @@
 // Khobgoh Rooms View v3.0 (Custom Room Numbering, Leaders & Supervisor Quarters)
-import { store } from "../store.js";
+import { store } from "../store.js?v=3.10";
 
 export function renderRooms() {
   const t = (k) => store.t(k);
@@ -124,7 +124,7 @@ export function renderRooms() {
 
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:18px; margin-bottom:28px;">
         ${supervisorRooms.map(room => {
-          const roomSupervisors = supervisors.filter(s => s.room === room.id);
+          const roomSupervisors = supervisors.filter(s => String(s.room) === String(room.id));
           const leaderId = store.state.roomLeaders ? store.state.roomLeaders[room.id] : null;
           const leader = supervisors.find(s => s.id === leaderId);
 

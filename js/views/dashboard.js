@@ -1,5 +1,5 @@
 // Khobgoh Dashboard View v2.2
-import { store } from "../store.js";
+import { store } from "../store.js?v=3.10";
 
 export function renderDashboard() {
   const stats = store.getStats();
@@ -138,13 +138,13 @@ export function renderDashboard() {
           `}
 
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-            <div style="padding:12px; background:var(--surface-muted); border-radius:var(--radius-sm); text-align:center; cursor:pointer;" onclick="window.khobgoh.navigate('tea')" title="Кушодани ҷадвали чойнӯшӣ">
-              <div style="font-size:12px; color:var(--text-muted); margin-bottom:2px;">Ҷадвали чойнӯшӣ</div>
-              <div style="font-weight:700; font-size:13px; color:var(--emerald-700);">5 синф (7-11) 🍵</div>
+            <div style="padding:12px; background:var(--surface-muted); border-radius:var(--radius-sm); text-align:center; cursor:pointer;" onclick="window.khobgoh.navigate('tea')" title="Менюи субҳона">
+              <div style="font-size:12px; color:var(--text-muted); margin-bottom:2px;">☀️ Субҳона</div>
+              <div style="font-weight:700; font-size:13px; color:var(--emerald-700);">${(store.state.tea?.menu || []).filter(m => m.meal === 'breakfast').length} номгӯй</div>
             </div>
-            <div style="padding:12px; background:var(--surface-muted); border-radius:var(--radius-sm); text-align:center; cursor:pointer;" onclick="window.khobgoh.navigate('tea')" title="Ресептҳои чойи хобгоҳ">
-              <div style="font-size:12px; color:var(--text-muted); margin-bottom:2px;">Ресептҳои чой</div>
-              <div style="font-weight:700; font-size:13px; color:var(--emerald-700);">${(store.state.tea?.recipes || []).length} намуд 🌿</div>
+            <div style="padding:12px; background:var(--surface-muted); border-radius:var(--radius-sm); text-align:center; cursor:pointer;" onclick="window.khobgoh.navigate('tea')" title="Менюи шом">
+              <div style="font-size:12px; color:var(--text-muted); margin-bottom:2px;">🌙 Шом</div>
+              <div style="font-weight:700; font-size:13px; color:var(--indigo-500);">${(store.state.tea?.menu || []).filter(m => m.meal === 'dinner').length} номгӯй</div>
             </div>
           </div>
         </div>

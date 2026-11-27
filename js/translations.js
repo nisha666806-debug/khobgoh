@@ -122,7 +122,7 @@ export const translations = {
     tea_title: "Чойнӯшӣ ва ошхона",
     tea_subtitle: "Навбатдории самовор, хӯрок ва захираи маҳсулот",
     tea_samovar_duty: "Навбатдори чой",
-    tea_recipes: "Ретсепти менюи чойнӯшӣ",
+    tea_menu: "Менюи чойнӯшӣ",
 
     // Settings
     settings_title: "Танзимоти система",
@@ -269,7 +269,7 @@ export const translations = {
     tea_title: "Kitchen & Tea Time",
     tea_subtitle: "Samovar duties, traditional teas, and kitchen stock",
     tea_samovar_duty: "Tea Duty Today",
-    tea_recipes: "Tea Recipes & Blends",
+    tea_menu: "Tea Menu",
 
     // Settings
     settings_title: "System Settings",

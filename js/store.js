@@ -1,9 +1,9 @@
-// Khobgoh Central State Store with LocalStorage persistence v3.9
-import { initialData } from "./data.js?v=3.9";
-import { translations } from "./translations.js?v=3.9";
-import { syncManager } from "./sync.js?v=3.9";
+// Khobgoh Central State Store with LocalStorage persistence v3.10
+import { initialData } from "./data.js?v=3.10";
+import { translations } from "./translations.js?v=3.10";
+import { syncManager } from "./sync.js?v=3.10";
 
-const STORAGE_KEY = "khobgoh_state_v3_9";
+const STORAGE_KEY = "khobgoh_state_v3_10";
 
 class Store {
   constructor() {
@@ -14,7 +14,7 @@ class Store {
   loadState() {
     try {
       if (typeof localStorage !== 'undefined') {
-        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("khobgoh_state_v3_8") || localStorage.getItem("khobgoh_state_v3_7");
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("khobgoh_state_v3_9") || localStorage.getItem("khobgoh_state_v3_8");
         if (saved) {
           const parsed = JSON.parse(saved);
           return {
@@ -307,12 +307,34 @@ class Store {
     syncManager.syncMeta({ roomLeaders: this.state.roomLeaders });
   }
 
+  // Helper: Find first free bed in a supervisor room
+  getFreeSupervisorBed(roomId, preferredBed = 1, excludeSupId = null) {
+    const cleanRoom = String(roomId || "201").trim();
+    const roomObj = (this.state.rooms || []).find(r => String(r.id) === cleanRoom);
+    const capacity = Number(roomObj?.capacity || 4);
+    const takenBeds = new Set(
+      (this.state.supervisors || [])
+        .filter(s => s.id !== excludeSupId && String(s.room) === cleanRoom)
+        .map(s => Number(s.bed))
+    );
+    const pref = Number(preferredBed);
+    if (pref >= 1 && pref <= capacity && !takenBeds.has(pref)) {
+      return pref;
+    }
+    for (let b = 1; b <= capacity; b++) {
+      if (!takenBeds.has(b)) return b;
+    }
+    return pref || 1;
+  }
+
   // --- Supervisors CRUD ---
   addSupervisor(sup) {
     if (!this.canManageSupervisors()) {
       throw new Error("Танҳо Мудир (Админ) метавонад мураббии навро илова кунад.");
     }
     const id = "sup_" + Date.now();
+    const roomId = String(sup.room || "201").trim();
+    const assignedBed = this.getFreeSupervisorBed(roomId, sup.bed || 1, null);
     const newSup = {
       id,
       name: sup.name,
@@ -321,8 +343,8 @@ class Store {
       login: (sup.login || "").trim(),
       password: (sup.password || "").trim(),
       role: sup.role || "supervisor",
-      room: sup.room || "201",
-      bed: Number(sup.bed || 1)
+      room: roomId,
+      bed: assignedBed
     };
     this.state.supervisors.push(newSup);
     this.saveState();
@@ -334,7 +356,14 @@ class Store {
     if (!this.canManageSupervisors()) {
       throw new Error("Танҳо Мудир (Админ) метавонад маълумоти мураббиро таҳрир кунад.");
     }
-    this.state.supervisors = this.state.supervisors.map(s => s.id === id ? { ...s, ...updates } : s);
+    const normalized = { ...updates };
+    if (normalized.room !== undefined) {
+      normalized.room = String(normalized.room).trim();
+      normalized.bed = this.getFreeSupervisorBed(normalized.room, normalized.bed || 1, id);
+    } else if (normalized.bed !== undefined) {
+      normalized.bed = Number(normalized.bed);
+    }
+    this.state.supervisors = this.state.supervisors.map(s => s.id === id ? { ...s, ...normalized } : s);
     this.saveState();
     const updated = this.state.supervisors.find(s => s.id === id);
     if (updated) syncManager.syncSupervisor(updated, false);
@@ -365,13 +394,17 @@ class Store {
 
   // Assign Supervisor to Quarters (Rooms 201-203, Beds 1-4)
   assignSupervisor(supervisorId, roomId, bedNum) {
+    const cleanRoom = String(roomId).trim();
+    const assignedBed = this.getFreeSupervisorBed(cleanRoom, bedNum, supervisorId);
     this.state.supervisors = this.state.supervisors.map(s => {
       if (s.id === supervisorId) {
-        return { ...s, room: roomId, bed: Number(bedNum) };
+        return { ...s, room: cleanRoom, bed: assignedBed };
       }
       return s;
     });
     this.saveState();
+    const updated = this.state.supervisors.find(s => s.id === supervisorId);
+    if (updated) syncManager.syncSupervisor(updated, false);
   }
 
   // Set Cleanliness Inspector
@@ -407,81 +440,6 @@ class Store {
   deleteTeaMenuItem(id) {
     if (!this.state.tea || !Array.isArray(this.state.tea.menu)) return;
     this.state.tea.menu = this.state.tea.menu.filter(item => item.id !== id);
-    this.saveState();
-    syncManager.syncMeta({ tea: this.state.tea });
-  }
-
-  // --- Tea Recipes CRUD (Legacy compatibility) ---
-  addTeaRecipe(item) {
-    if (!this.canManageTea()) {
-      throw new Error("Танҳо Сармураббӣ ё Мудир метавонанд ресептҳои чойро илова кунанд.");
-    }
-    const newRec = {
-      id: "rec_" + Date.now(),
-      name: item.name,
-      ingredients: item.ingredients || "",
-      time: item.time || "10 дақиқа дам хӯрдан",
-      author: "Сармураббӣ"
-    };
-    if (!this.state.tea.recipes) this.state.tea.recipes = [];
-    this.state.tea.recipes.push(newRec);
-    this.saveState();
-    syncManager.syncMeta({ tea: this.state.tea });
-    return newRec;
-  }
-
-  updateTeaRecipe(id, updates) {
-    if (!this.canManageTea()) {
-      throw new Error("Танҳо Сармураббӣ ё Мудир метавонанд ресептро таҳрир кунанд.");
-    }
-    this.state.tea.recipes = (this.state.tea.recipes || []).map(r => r.id === id ? { ...r, ...updates } : r);
-    this.saveState();
-    syncManager.syncMeta({ tea: this.state.tea });
-  }
-
-  deleteTeaRecipe(id) {
-    if (!this.canManageTea()) {
-      throw new Error("Танҳо Сармураббӣ ё Мудир метавонанд ресептро хориҷ кунанд.");
-    }
-    this.state.tea.recipes = (this.state.tea.recipes || []).filter(r => r.id !== id);
-    this.saveState();
-    syncManager.syncMeta({ tea: this.state.tea });
-  }
-
-  // --- Class Tea Schedule CRUD ---
-  addClassTeaSchedule(item) {
-    if (!this.canManageTea()) {
-      throw new Error("Танҳо Сармураббӣ метавонад ҷадвали чойнӯшии синфҳоро таъин кунад.");
-    }
-    const newSched = {
-      id: "ts_" + Date.now(),
-      class: item.class || "Синфи 7",
-      meal: item.meal || "Субҳона",
-      time: item.time || "07:00 - 07:30",
-      place: item.place || "Ошхона",
-      notes: item.notes || ""
-    };
-    if (!this.state.tea.classSchedule) this.state.tea.classSchedule = [];
-    this.state.tea.classSchedule.push(newSched);
-    this.saveState();
-    syncManager.syncMeta({ tea: this.state.tea });
-    return newSched;
-  }
-
-  updateClassTeaSchedule(id, updates) {
-    if (!this.canManageTea()) {
-      throw new Error("Танҳо Сармураббӣ метавонад ин соати чойнӯширо таҳрир кунад.");
-    }
-    this.state.tea.classSchedule = (this.state.tea.classSchedule || []).map(s => s.id === id ? { ...s, ...updates } : s);
-    this.saveState();
-    syncManager.syncMeta({ tea: this.state.tea });
-  }
-
-  deleteClassTeaSchedule(id) {
-    if (!this.canManageTea()) {
-      throw new Error("Танҳо Сармураббӣ метавонад ин соатро хориҷ кунад.");
-    }
-    this.state.tea.classSchedule = (this.state.tea.classSchedule || []).filter(s => s.id !== id);
     this.saveState();
     syncManager.syncMeta({ tea: this.state.tea });
   }
