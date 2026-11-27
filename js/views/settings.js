@@ -1,6 +1,6 @@
-// Khobgoh Settings View v3.8
-import { store } from "../store.js?v=3.8";
-import { syncManager } from "../sync.js?v=3.8";
+// Khobgoh Settings View v3.9
+import { store } from "../store.js?v=3.9";
+import { syncManager } from "../sync.js?v=3.9";
 
 export function renderSettings() {
   const t = (k) => store.t(k);
@@ -33,34 +33,28 @@ export function renderSettings() {
           </div>
         </div>
 
-        ${syncManager.currentUser ? `
+        ${syncManager.isAuthenticated() ? `
           <div style="padding:14px; background:var(--surface-muted); border-radius:var(--radius-md); margin-bottom:12px; font-size:13px; line-height:1.5;">
             <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-              <div>Почтаи пайвастшуда: <b>${syncManager.currentUser.email}</b></div>
+              <div>Корбар: <b>${syncManager.userProfile?.name || syncManager.currentUser?.login || '—'}</b> (${syncManager.userProfile?.login || syncManager.currentUser?.email || '—'})</div>
               <div style="color:var(--emerald-700); font-weight:700;">Ҳамаи тағйирот дар сония сабт мешаванд</div>
             </div>
             <div style="font-size:12px; color:var(--text-muted);">
-              Ҳангоми сабти давомот, тозагӣ ё навбатдории чой, иттилоот дарҳол ба дигар кормандон дастрас мегардад.
+              Ҳангоми сабти давомот, тозагӣ ё меню, иттилоот дарҳол ба дигар кормандон дастрас мегардад.
             </div>
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button class="btn btn-secondary btn-sm" onclick="window.khobgoh.openUserAccountModal()">
-              ⚙️ Идоракунии ҳисоб
-            </button>
             <button class="btn btn-outline btn-sm" onclick="window.khobgoh.logoutUser()" style="color:#ef4444; border-color:#fca5a5;">
               🚪 Баромадан аз ҳисоб
             </button>
           </div>
         ` : `
           <div style="padding:14px; background:#fffbeb; border:1px solid #fde68a; border-radius:var(--radius-md); margin-bottom:12px; font-size:13px; color:#92400e; line-height:1.5;">
-            <b>Ҳолати офлайн:</b> Дар ин ҳолат маълумот танҳо дар ҳамин дастгоҳ нигоҳ дошта мешавад. Барои пайваст шудан ба базаи ягона ва ҳамкорӣ бо дигар мураббиён ба ҳисоб ворид шавед ё худро ба қайд гиред.
+            Барои ворид шудан ба система бо логин ва пароле, ки Админ ба шумо додааст, ворид шавед.
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" onclick="window.khobgoh.openLoginModal('login')">
+            <button class="btn btn-primary btn-sm" onclick="window.khobgoh.openLoginModal()">
               🔑 Воридшавӣ ба ҳисоб
-            </button>
-            <button class="btn btn-outline btn-sm" onclick="window.khobgoh.openLoginModal('register')">
-              📋 Бақайдгирии мураббии нав
             </button>
           </div>
         `}

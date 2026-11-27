@@ -9,14 +9,19 @@ class SyncManager {
     this.isOnline = navigator.onLine;
     this.isReady = false;
 
-    // Restore cached session immediately on startup (Requirement 10: Persistent Login)
+    // Restore cached session immediately on startup (Persistent Login)
     try {
       if (typeof localStorage !== 'undefined') {
         const cached = localStorage.getItem("khobgoh_auth_session");
         if (cached) {
           const session = JSON.parse(cached);
-          if (session && session.email && (session.uid || session.id)) {
-            this.currentUser = { email: session.email, uid: session.uid || session.id };
+          if (session && (session.login || session.email) && (session.uid || session.id)) {
+            this.currentUser = {
+              email: session.email || session.login,
+              login: session.login || session.email,
+              name: session.name || "",
+              uid: session.uid || session.id
+            };
             this.userProfile = session;
           }
         }
@@ -100,6 +105,10 @@ class SyncManager {
     } catch (err) {
       console.warn("Firebase background initialization deferred/offline:", err);
     }
+  }
+
+  isAuthenticated() {
+    return Boolean(this.userProfile && (this.userProfile.login || this.userProfile.email));
   }
 
   isElevated() {
@@ -235,7 +244,7 @@ class SyncManager {
       console.debug("Activities listener init error:", e);
     }
 
-    // 8. Metadata (Tea recipes, Room leaders, Cleanliness Inspector)
+    // 8. Metadata (Tea menu, Room leaders, Cleanliness Inspector)
     try {
       const unsub = this.fb.onSnapshot(this.fb.doc(db, "app_settings", "dormitory_meta"), (snap) => {
         if (snap.exists()) {
@@ -244,6 +253,9 @@ class SyncManager {
           if (meta.roomLeaders) this.store.state.roomLeaders = meta.roomLeaders;
           if (meta.cleanlinessInspectorId) this.store.state.cleanlinessInspectorId = meta.cleanlinessInspectorId;
           this.store.saveState();
+          if (typeof window !== "undefined" && window.khobgoh?.renderApp) {
+            window.khobgoh.renderApp();
+          }
         }
       }, err => console.debug("Meta snapshot info:", err));
       this.unsubscribers.push(unsub);
@@ -251,15 +263,27 @@ class SyncManager {
       console.debug("Meta listener init error:", e);
     }
 
-    // 9. Supervisors list (Shared staff list)
+    // 9. Supervisors list (Admin-provisioned credentials & staff roster)
     try {
-      const q = this.fb.query(this.fb.collection(db, "users"));
+      const q = this.fb.collection(db, "supervisors");
       const unsub = this.fb.onSnapshot(q, (snap) => {
         if (!snap.empty) {
           const sups = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          if (sups.length > 0) {
-            this.store.state.supervisors = sups;
-            this.store.saveState();
+          this.store.state.supervisors = sups;
+          // If current logged-in user is a supervisor, sync their latest role or revoke if deleted
+          if (this.userProfile && this.userProfile.id !== "admin") {
+            const fresh = sups.find(s => s.id === this.userProfile.id);
+            if (fresh) {
+              if (fresh.role && fresh.role !== this.userProfile.role) {
+                this.userProfile.role = fresh.role;
+                this.store.state.activeRole = fresh.role;
+                try { localStorage.setItem("khobgoh_auth_session", JSON.stringify(this.userProfile)); } catch (e) {}
+              }
+            }
+          }
+          this.store.saveState();
+          if (typeof window !== "undefined" && window.khobgoh?.renderApp) {
+            window.khobgoh.renderApp();
           }
         }
       }, err => console.debug("Supervisors snapshot info:", err));
@@ -403,6 +427,112 @@ class SyncManager {
       }, { merge: true });
     } catch (e) {
       console.warn("syncMeta cloud write:", e);
+    }
+  }
+
+  async syncSupervisor(sup, isDelete = false) {
+    if (!this.fb) return;
+    try {
+      const ref = this.fb.doc(this.fb.db, "supervisors", String(sup.id));
+      if (isDelete) {
+        await this.fb.deleteDoc(ref);
+      } else {
+        await this.fb.setDoc(ref, {
+          ...sup,
+          updatedAt: this.fb.serverTimestamp()
+        }, { merge: true });
+      }
+    } catch (e) {
+      console.warn("syncSupervisor cloud write:", e);
+    }
+  }
+
+  // --- Admin-Issued Login & Password Authentication ---
+  async loginWithCredentials(loginInput, passwordInput) {
+    const cleanLogin = String(loginInput || "").trim().toLowerCase();
+    const cleanPass = String(passwordInput || "").trim();
+
+    if (!cleanLogin || !cleanPass) {
+      throw new Error("Лутфан логин ва паролро ворид кунед.");
+    }
+
+    // 1. Built-in Master Admin account
+    if (cleanLogin === "admin" && cleanPass === "admin2026") {
+      const adminProfile = {
+        id: "admin",
+        uid: "admin",
+        name: "Мудир (Админ)",
+        login: "admin",
+        email: "admin@khobgoh.tj",
+        role: "manager"
+      };
+      this._applySession(adminProfile);
+      return adminProfile;
+    }
+
+    // 2. Check cloud Firestore `supervisors` collection first for freshest admin-issued credentials
+    let candidates = Array.isArray(this.store?.state?.supervisors) ? [...this.store.state.supervisors] : [];
+    try {
+      if (!this.fb) {
+        this.fb = await import("./firebase.js");
+      }
+      if (this.fb && this.fb.getDocs) {
+        const snap = await this.fb.getDocs(this.fb.collection(this.fb.db, "supervisors"));
+        if (!snap.empty) {
+          const remoteSups = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          candidates = remoteSups;
+          if (this.store) {
+            this.store.state.supervisors = remoteSups;
+            this.store.saveState();
+          }
+        }
+      }
+    } catch (e) {
+      console.debug("Cloud supervisors fetch fallback to local:", e);
+    }
+
+    const matched = candidates.find(s => {
+      const sLogin = String(s.login || "").trim().toLowerCase();
+      const sPass = String(s.password || "").trim();
+      return sLogin && sPass && sLogin === cleanLogin && sPass === cleanPass;
+    });
+
+    if (!matched) {
+      throw new Error("Логин ё парол нодуруст аст! Логин ва парол танҳо аз тарафи Админ дар бахши «Мураббиён» дода мешавад.");
+    }
+
+    const profile = {
+      id: matched.id,
+      uid: matched.id,
+      name: matched.name || matched.login,
+      login: matched.login,
+      email: matched.email || matched.login,
+      phone: matched.phone || "",
+      role: matched.role || "supervisor"
+    };
+
+    this._applySession(profile);
+    return profile;
+  }
+
+  _applySession(profile) {
+    this.currentUser = profile;
+    this.userProfile = profile;
+    if (this.store) {
+      this.store.state.activeRole = profile.role;
+      this.store.state.profile = profile;
+      this.store.state.currentUserEmail = profile.login || profile.email;
+      this.store.state.isFirebaseConnected = true;
+      this.store.saveState();
+    }
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("khobgoh_auth_session", JSON.stringify(profile));
+      }
+    } catch (e) {}
+    this.subscribeCollections();
+    if (this.store) {
+      this.store.notify();
     }
   }
 

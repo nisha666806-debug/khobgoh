@@ -1,5 +1,5 @@
-// Khobgoh Supervisors View v3.8 (Restricted strictly to Manager / Admin)
-import { store } from "../store.js?v=3.8";
+// Khobgoh Supervisors View v3.9 (Restricted strictly to Manager / Admin)
+import { store } from "../store.js?v=3.9";
 
 export function renderSupervisors() {
   const t = (k) => store.t(k);
@@ -35,14 +35,11 @@ export function renderSupervisors() {
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:16px;">
         <div>
           <h1 style="font-size:24px; font-weight:800; margin:0 0 4px 0; color:var(--text-main);">Идоракунии мураббиён</h1>
-          <p style="margin:0; color:var(--text-muted); font-size:14px;">Маълумоти пурраи мураббиён, бақайдгирӣ ва ҳуҷраҳои вобасташуда</p>
+          <p style="margin:0; color:var(--text-muted); font-size:14px;">Додани логин ва пароли воридшавӣ, вазифа ва ҳуҷраҳои мураббиён</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-outline" onclick="window.khobgoh.openCreateInviteModal()">
-            📨 Коди даъват
-          </button>
           <button class="btn btn-primary" onclick="window.khobgoh.openAddSupervisorModal()">
-            + Мураббии нав
+            + Мураббии нав (Логин ва Парол)
           </button>
         </div>
       </div>
@@ -98,7 +95,7 @@ export function renderSupervisors() {
                 <th>Ҳуҷраи зисти мураббӣ</th>
                 <th>Ҳуҷраҳои вобасташуда</th>
                 <th>Телефон</th>
-                <th>Email</th>
+                <th>Логин ва Парол</th>
                 <th style="text-align:right;">Амалҳо</th>
               </tr>
             </thead>
@@ -148,7 +145,21 @@ export function renderSupervisors() {
                       </span>
                     </td>
                     <td style="font-family:var(--font-mono); font-size:13px;">${sup.phone || '—'}</td>
-                    <td style="font-size:13px; color:var(--text-muted);">${sup.email || '—'}</td>
+                    <td style="font-size:12px;">
+                      ${sup.login ? `
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                          <div style="background:var(--surface-muted); padding:4px 8px; border-radius:6px; font-family:var(--font-mono); line-height:1.4;">
+                            <div><b>Логин:</b> ${sup.login}</div>
+                            <div><b>Парол:</b> ${sup.password || '—'}</div>
+                          </div>
+                          <button class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:11px;" onclick="window.khobgoh.copyText('Логин: ${sup.login} | Парол: ${sup.password || ''}')" title="Нусхабардории логин ва парол">
+                            📋
+                          </button>
+                        </div>
+                      ` : `
+                        <span style="color:var(--rose-500); font-weight:600;">Таъин нашудааст (✏️ пахш кунед)</span>
+                      `}
+                    </td>
                     <td style="text-align:right;">
                       <div style="display:inline-flex; gap:6px;">
                         <button class="btn btn-secondary btn-sm" onclick="window.khobgoh.openEditSupervisorModal('${sup.id}')" title="Таҳрири маълумот">

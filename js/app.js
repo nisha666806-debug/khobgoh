@@ -1,17 +1,17 @@
-// Khobgoh Main Application Controller v3.8
-import { store } from "./store.js?v=3.8";
-import { syncManager } from "./sync.js?v=3.8";
-import { renderDashboard } from "./views/dashboard.js?v=3.8";
-import { renderStudents } from "./views/students.js?v=3.8";
-import { renderRooms } from "./views/rooms.js?v=3.8";
-import { renderAttendance } from "./views/attendance.js?v=3.8";
-import { renderActivities } from "./views/activities.js?v=3.8";
-import { renderViolations } from "./views/violations.js?v=3.8";
-import { renderCleanliness } from "./views/cleanliness.js?v=3.8";
-import { renderRoster } from "./views/roster.js?v=3.8";
-import { renderSupervisors } from "./views/supervisors.js?v=3.8";
-import { renderTea } from "./views/tea.js?v=3.8";
-import { renderSettings } from "./views/settings.js?v=3.8";
+// Khobgoh Main Application Controller v3.9
+import { store } from "./store.js?v=3.9";
+import { syncManager } from "./sync.js?v=3.9";
+import { renderDashboard } from "./views/dashboard.js?v=3.9";
+import { renderStudents } from "./views/students.js?v=3.9";
+import { renderRooms } from "./views/rooms.js?v=3.9";
+import { renderAttendance } from "./views/attendance.js?v=3.9";
+import { renderActivities } from "./views/activities.js?v=3.9";
+import { renderViolations } from "./views/violations.js?v=3.9";
+import { renderCleanliness } from "./views/cleanliness.js?v=3.9";
+import { renderRoster } from "./views/roster.js?v=3.9";
+import { renderSupervisors } from "./views/supervisors.js?v=3.9";
+import { renderTea } from "./views/tea.js?v=3.9";
+import { renderSettings } from "./views/settings.js?v=3.9";
 
 // Toast notifications
 export function showToast(message, type = "success") {
@@ -70,8 +70,50 @@ function renderApp() {
   const root = document.getElementById("app-root");
   if (!root) return;
 
+  // Ensure scroll lock is reset on re-render
+  document.body.classList.remove("sidebar-open");
+  document.documentElement.classList.remove("sidebar-open");
+
   // Apply theme
   document.documentElement.setAttribute("data-theme", state.theme);
+
+  // Strict Login Gate: Only Admin-issued Login & Password allowed
+  if (!syncManager.isAuthenticated()) {
+    root.innerHTML = `
+      <div style="min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:20px; background:var(--bg);">
+        <div class="card" style="width:100%; max-width:400px; padding:28px 24px; box-shadow:var(--shadow-xl);">
+          <div style="text-align:center; margin-bottom:22px;">
+            <img src="assets/dormitory-logo.png" alt="Хобгоҳ" style="width:56px; height:56px; border-radius:14px; margin-bottom:10px; box-shadow:var(--shadow-sm);">
+            <h1 style="margin:0 0 4px 0; font-size:22px; font-weight:800; color:var(--text-main);">Хобгоҳ</h1>
+            <p style="margin:0; font-size:13px; color:var(--text-muted);">Воридшавӣ ба барнома</p>
+          </div>
+
+          <div id="gateLoginError" style="display:none; padding:10px 12px; margin-bottom:14px; background:#fef2f2; border:1px solid #fca5a5; border-radius:8px; font-size:13px; color:#991b1b; line-height:1.4;"></div>
+
+          <form id="gateLoginForm" onsubmit="window.khobgoh.submitGateLogin(event); return false;">
+            <div class="form-group">
+              <label class="form-label">Логин *</label>
+              <input type="text" id="gateLoginInput" class="form-control" required autocomplete="username" placeholder="Логинро ворид кунед">
+            </div>
+
+            <div class="form-group" style="margin-bottom:18px;">
+              <label class="form-label">Парол *</label>
+              <input type="password" id="gatePasswordInput" class="form-control" required autocomplete="current-password" placeholder="••••••••">
+            </div>
+
+            <button type="submit" id="gateLoginBtn" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;">
+              🔑 Ворид шудан
+            </button>
+          </form>
+
+          <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border); font-size:12px; color:var(--text-muted); text-align:center; line-height:1.5;">
+            🔒 Логин ва парол танҳо аз тарафи <b>Админ</b> дар бахши «Мураббиён» дода мешавад.
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
 
   const roleLabels = {
     manager: t('role_manager'),
@@ -80,7 +122,8 @@ function renderApp() {
     student: t('role_student')
   };
 
-  const currentRoleLabel = roleLabels[state.activeRole] || t('role_manager');
+  const currentRoleLabel = roleLabels[state.activeRole] || t('role_supervisor');
+  const displayName = syncManager.userProfile?.name || currentRoleLabel;
 
   root.innerHTML = `
     <div id="app-layout">
@@ -163,12 +206,15 @@ function renderApp() {
         </nav>
 
         <div class="sidebar-footer">
-          <div class="user-profile-card">
-            <div class="user-avatar">${currentRoleLabel[0]}</div>
-            <div class="user-info">
-              <div class="user-name">${currentRoleLabel}</div>
-              <div class="user-role-badge">Ҳолати фаъол</div>
+          <div class="user-profile-card" style="justify-content:space-between;">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <div class="user-avatar">${displayName[0]}</div>
+              <div class="user-info" style="min-width:0;">
+                <div class="user-name" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${displayName}</div>
+                <div class="user-role-badge">${currentRoleLabel}</div>
+              </div>
             </div>
+            <button class="btn btn-outline btn-sm" style="padding:4px 8px; flex-shrink:0;" onclick="window.khobgoh.logoutUser()" title="Баромадан аз ҳисоб">🚪</button>
           </div>
         </div>
       </aside>
@@ -237,10 +283,13 @@ window.khobgoh = {
   navigate(page) {
     store.setPage(page);
     window.scrollTo({ top: 0, behavior: "smooth" });
+    document.querySelector(".main-content")?.scrollTo({ top: 0, behavior: "smooth" });
     const sidebar = document.getElementById("sidebar");
     const overlay = document.getElementById("sidebar-overlay");
     if (sidebar) sidebar.classList.remove("open");
     if (overlay) overlay.style.display = "none";
+    document.body.classList.remove("sidebar-open");
+    document.documentElement.classList.remove("sidebar-open");
   },
 
   toggleMobileSidebar() {
@@ -249,6 +298,8 @@ window.khobgoh = {
     if (sidebar && overlay) {
       const isOpen = sidebar.classList.toggle("open");
       overlay.style.display = isOpen ? "block" : "none";
+      document.body.classList.toggle("sidebar-open", isOpen);
+      document.documentElement.classList.toggle("sidebar-open", isOpen);
     }
   },
 
@@ -533,7 +584,17 @@ window.khobgoh = {
     showToast(`Навбатдорони рӯзи сабтшуда бо муваффақият таъин шуданд!`, "success");
   },
 
-  // Supervisor CRUD Modals
+  // Supervisor CRUD Modals (Admin-issued Login & Password)
+  generateSupervisorPassword(inputId) {
+    const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+    let pass = "";
+    for (let i = 0; i < 6; i++) {
+      pass += chars[Math.floor(Math.random() * chars.length)];
+    }
+    const el = document.getElementById(inputId);
+    if (el) el.value = pass;
+  },
+
   openAddSupervisorModal() {
     if (!store.canManageSupervisors()) {
       showToast("Дастрасӣ танҳо барои Мудир (Админ) аст!", "error");
@@ -548,14 +609,25 @@ window.khobgoh = {
           <input type="text" id="newSupName" class="form-control" required placeholder="Масалан: Ҷамшед Саидов">
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label class="form-label">Телефон *</label>
-            <input type="text" id="newSupPhone" class="form-control" required placeholder="+992 900 00 00 00">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Email</label>
-            <input type="email" id="newSupEmail" class="form-control" placeholder="jamshed@khobgoh.tj">
+        <div class="form-group">
+          <label class="form-label">Телефон *</label>
+          <input type="text" id="newSupPhone" class="form-control" required placeholder="+992 900 00 00 00">
+        </div>
+
+        <div style="padding:12px; background:var(--surface-muted); border:1px solid var(--border); border-radius:var(--radius-md); margin-bottom:14px;">
+          <div style="font-size:12px; font-weight:700; color:var(--emerald-800); margin-bottom:8px;">🔑 Маълумоти воридшавӣ (танҳо аз тарафи Админ)</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Логин *</label>
+              <input type="text" id="newSupLogin" class="form-control" required placeholder="масалан: jamshed">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Парол *</label>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="newSupPassword" class="form-control" required minlength="4" placeholder="123456">
+                <button type="button" class="btn btn-outline btn-sm" onclick="window.khobgoh.generateSupervisorPassword('newSupPassword')" title="Сохтани пароли худкор">🎲</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -578,13 +650,6 @@ window.khobgoh = {
             <input type="number" id="newSupBed" min="1" max="4" value="1" class="form-control">
           </div>
         </div>
-
-        <div style="margin-top:12px; padding:10px; background:var(--surface-muted); border-radius:var(--radius-md); font-size:13px;">
-          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-            <input type="checkbox" id="newSupInviteCheck" checked>
-            <span>Эҷоди «Коди даъват» барои бақайдгирии мураббӣ дар системаи абрӣ</span>
-          </label>
-        </div>
       </form>
     `;
 
@@ -600,41 +665,42 @@ window.khobgoh = {
     e.preventDefault();
     const name = document.getElementById("newSupName")?.value.trim();
     const phone = document.getElementById("newSupPhone")?.value.trim();
-    const email = document.getElementById("newSupEmail")?.value.trim();
+    const login = document.getElementById("newSupLogin")?.value.trim();
+    const password = document.getElementById("newSupPassword")?.value.trim();
     const role = document.getElementById("newSupRole")?.value;
     const room = document.getElementById("newSupRoom")?.value;
     const bed = document.getElementById("newSupBed")?.value;
-    const createInvite = document.getElementById("newSupInviteCheck")?.checked;
 
-    if (!name || !phone) return;
-
-    store.addSupervisor({ name, phone, email, role, room, bed });
-
-    if (createInvite && email && syncManager.currentUser && syncManager.isElevated()) {
-      try {
-        const code = await syncManager.createInvitation({ name, email, phone, roomIds: [room] });
-        closeModal();
-        openModal("Коди даъват сохта шуд ✅", `
-          <div style="text-align:center; padding:12px 0;">
-            <div style="font-size:42px; margin-bottom:8px;">📨</div>
-            <h3 style="margin:0 0 6px 0; font-size:17px; font-weight:800; color:var(--emerald-800);">Даъватнома барои мураббӣ</h3>
-            <p style="font-size:13px; color:var(--text-muted); margin:0 0 16px 0;">
-              Ин коди даъватро ба <b>${name}</b> расонед, то бо воситаи он дар телефон ё компютери худ ворид шавад:
-            </p>
-            <div style="font-size:26px; font-weight:900; letter-spacing:3px; background:var(--surface-muted); padding:12px 18px; border-radius:10px; margin:0 auto 16px auto; border:2px dashed var(--emerald-600); color:var(--emerald-800); display:inline-block;">
-              ${code}
-            </div>
-            <div style="font-size:13px; color:var(--text-muted);">Почтаи электронии таъиншуда: <b>${email}</b></div>
-          </div>
-        `, `<button class="btn btn-primary" onclick="window.khobgoh.closeModal()">Фаҳмо, нусхабардорӣ шуд</button>`);
-        return;
-      } catch (err) {
-        console.warn("Invite creation info:", err);
-      }
+    if (!name || !phone || !login || !password) {
+      showToast("Лутфан ном, телефон, логин ва паролро пур кунед!", "error");
+      return;
     }
 
+    const cleanLogin = login.toLowerCase();
+    if (cleanLogin === "admin" || (store.state.supervisors || []).some(s => String(s.login || "").trim().toLowerCase() === cleanLogin)) {
+      showToast("Ин логин аллакай истифода шудааст! Логини дигар интихоб кунед.", "error");
+      return;
+    }
+
+    store.addSupervisor({ name, phone, login, password, role, room, bed });
     closeModal();
-    showToast(`Мураббӣ ${name} бо муваффақият илова шуд!`, "success");
+
+    openModal("Мураббӣ илова шуд ✅", `
+      <div style="text-align:center; padding:10px 0;">
+        <div style="font-size:38px; margin-bottom:6px;">🔑</div>
+        <h3 style="margin:0 0 6px 0; font-size:17px; font-weight:800; color:var(--emerald-800);">${name}</h3>
+        <p style="font-size:13px; color:var(--text-muted); margin:0 0 14px 0;">
+          Ин логин ва паролро ба мураббӣ диҳед, то ба барнома ворид шавад:
+        </p>
+        <div style="background:var(--surface-muted); padding:14px; border-radius:10px; border:1px dashed var(--emerald-600); font-family:var(--font-mono); font-size:15px; text-align:left; display:inline-block; min-width:220px;">
+          <div><b>Логин:</b> ${login}</div>
+          <div style="margin-top:4px;"><b>Парол:</b> ${password}</div>
+        </div>
+      </div>
+    `, `
+      <button class="btn btn-outline" onclick="window.khobgoh.copyText('Логин: ${login} | Парол: ${password}')">📋 Нусхабардорӣ</button>
+      <button class="btn btn-primary" onclick="window.khobgoh.closeModal()">Хуб</button>
+    `);
   },
 
   openEditSupervisorModal(id) {
@@ -649,18 +715,29 @@ window.khobgoh = {
     const body = `
       <form id="editSupForm" onsubmit="window.khobgoh.saveSupervisorEdits(event, '${sup.id}')">
         <div class="form-group">
-          <label class="form-label">Ному насаб</label>
-          <input type="text" id="editSupName" class="form-control" value="${sup.name}" required>
+          <label class="form-label">Ному насаб *</label>
+          <input type="text" id="editSupName" class="form-control" value="${sup.name || ''}" required>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label class="form-label">Телефон</label>
-            <input type="text" id="editSupPhone" class="form-control" value="${sup.phone || ''}">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Email</label>
-            <input type="email" id="editSupEmail" class="form-control" value="${sup.email || ''}">
+        <div class="form-group">
+          <label class="form-label">Телефон</label>
+          <input type="text" id="editSupPhone" class="form-control" value="${sup.phone || ''}">
+        </div>
+
+        <div style="padding:12px; background:var(--surface-muted); border:1px solid var(--border); border-radius:var(--radius-md); margin-bottom:14px;">
+          <div style="font-size:12px; font-weight:700; color:var(--emerald-800); margin-bottom:8px;">🔑 Логин ва Пароли воридшавӣ</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Логин *</label>
+              <input type="text" id="editSupLogin" class="form-control" value="${sup.login || ''}" required placeholder="масалан: jamshed">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Парол *</label>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="editSupPassword" class="form-control" value="${sup.password || ''}" required minlength="4" placeholder="123456">
+                <button type="button" class="btn btn-outline btn-sm" onclick="window.khobgoh.generateSupervisorPassword('editSupPassword')" title="Сохтани пароли худкор">🎲</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -695,17 +772,30 @@ window.khobgoh = {
   },
 
   saveSupervisorEdits(arg1, arg2) {
+    if (arg1 && arg1.preventDefault) arg1.preventDefault();
     const id = typeof arg1 === 'string' ? arg1 : arg2;
     const name = document.getElementById("editSupName")?.value.trim();
     const phone = document.getElementById("editSupPhone")?.value.trim();
-    const email = document.getElementById("editSupEmail")?.value.trim();
+    const login = document.getElementById("editSupLogin")?.value.trim();
+    const password = document.getElementById("editSupPassword")?.value.trim();
     const role = document.getElementById("editSupRole")?.value;
     const room = document.getElementById("editSupRoom")?.value;
     const bed = Number(document.getElementById("editSupBed")?.value);
 
-    store.updateSupervisor(id, { name, phone, email, role, room, bed });
+    if (!name || !login || !password) {
+      showToast("Лутфан ном, логин ва паролро ворид кунед!", "error");
+      return;
+    }
+
+    const cleanLogin = login.toLowerCase();
+    if (cleanLogin === "admin" || (store.state.supervisors || []).some(s => s.id !== id && String(s.login || "").trim().toLowerCase() === cleanLogin)) {
+      showToast("Ин логин аллакай ба мураббии дигар тааллуқ дорад!", "error");
+      return;
+    }
+
+    store.updateSupervisor(id, { name, phone, login, password, role, room, bed });
     closeModal();
-    showToast("Маълумоти мураббӣ нав карда шуд!", "success");
+    showToast("Маълумот ва логину пароли мураббӣ нав карда шуд!", "success");
   },
 
   deleteSupervisor(id) {
@@ -1221,7 +1311,102 @@ window.khobgoh = {
     showToast(sup ? `${sup.name} сардори Ҳуҷраи ${roomId} таъин шуд!` : "Сардори ҳуҷра бекор карда шуд.", "success");
   },
 
-  // Tea & Kitchen Actions
+  // Simple Breakfast & Dinner Tea Menu Actions
+  openAddTeaMenuModal(defaultMeal = 'breakfast') {
+    const body = `
+      <form id="teaMenuForm" onsubmit="window.khobgoh.submitNewTeaMenuItem(event)">
+        <div class="form-group">
+          <label class="form-label">Вақт *</label>
+          <select id="teaMenuMeal" class="form-control" required>
+            <option value="breakfast" ${defaultMeal === 'breakfast' ? 'selected' : ''}>☀️ Субҳона</option>
+            <option value="dinner" ${defaultMeal === 'dinner' ? 'selected' : ''}>🌙 Шом</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Номи хӯрок / чой *</label>
+          <input type="text" id="teaMenuTitle" class="form-control" required placeholder="Масалан: Ширчой ва нон">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Эзоҳ (ихтиёрӣ)</label>
+          <input type="text" id="teaMenuNote" class="form-control" placeholder="Масалан: Бо қаймоқ ва равған">
+        </div>
+      </form>
+    `;
+    const footer = `
+      <button class="btn btn-secondary" onclick="window.khobgoh.closeModal()">Бекор кардан</button>
+      <button class="btn btn-primary" onclick="window.khobgoh.submitNewTeaMenuItem()">Сабт кардан</button>
+    `;
+    openModal("Илова ба меню", body, footer);
+  },
+
+  submitNewTeaMenuItem(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const meal = document.getElementById("teaMenuMeal")?.value || "breakfast";
+    const title = document.getElementById("teaMenuTitle")?.value.trim();
+    const note = document.getElementById("teaMenuNote")?.value.trim() || "";
+    if (!title) {
+      showToast("Лутфан номи хӯрок ё чойро нависед!", "error");
+      return;
+    }
+    store.addTeaMenuItem({ meal, title, note });
+    closeModal();
+    showToast("Ба меню илова шуд!", "success");
+    renderApp();
+  },
+
+  openEditTeaMenuModal(id) {
+    const item = (store.state.tea?.menu || []).find(x => x.id === id);
+    if (!item) return;
+
+    const body = `
+      <form id="editTeaMenuForm" onsubmit="window.khobgoh.saveTeaMenuEdits('${id}', event)">
+        <div class="form-group">
+          <label class="form-label">Вақт *</label>
+          <select id="editTeaMenuMeal" class="form-control" required>
+            <option value="breakfast" ${item.meal === 'breakfast' ? 'selected' : ''}>☀️ Субҳона</option>
+            <option value="dinner" ${item.meal === 'dinner' ? 'selected' : ''}>🌙 Шом</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Номи хӯрок / чой *</label>
+          <input type="text" id="editTeaMenuTitle" class="form-control" value="${item.title || ''}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Эзоҳ (ихтиёрӣ)</label>
+          <input type="text" id="editTeaMenuNote" class="form-control" value="${item.note || ''}">
+        </div>
+      </form>
+    `;
+    const footer = `
+      <button class="btn btn-secondary" onclick="window.khobgoh.closeModal()">Бекор кардан</button>
+      <button class="btn btn-primary" onclick="window.khobgoh.saveTeaMenuEdits('${id}')">Сабт кардан</button>
+    `;
+    openModal("Таҳрири меню", body, footer);
+  },
+
+  saveTeaMenuEdits(id, e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const meal = document.getElementById("editTeaMenuMeal")?.value || "breakfast";
+    const title = document.getElementById("editTeaMenuTitle")?.value.trim();
+    const note = document.getElementById("editTeaMenuNote")?.value.trim() || "";
+    if (!title) return;
+    store.updateTeaMenuItem(id, { meal, title, note });
+    closeModal();
+    showToast("Меню нав карда шуд!", "success");
+    renderApp();
+  },
+
+  deleteTeaMenuItem(id) {
+    const item = (store.state.tea?.menu || []).find(x => x.id === id);
+    if (!item) return;
+    if (confirm(`Оё мехоҳед «${item.title}»-ро нест кунед?`)) {
+      store.deleteTeaMenuItem(id);
+      showToast("Аз меню нест карда шуд!", "info");
+      renderApp();
+    }
+  },
+
+  // Tea & Kitchen Actions (legacy)
   selectedTeaClass: "",
 
   changeTeaClassFilter(cls) {
@@ -1924,122 +2109,17 @@ window.khobgoh = {
     }
   },
 
-  // Auth & Cloud Sync Modals
-  openLoginModal(tab = 'login') {
-    const isLogin = tab === 'login';
-    const isRegister = tab === 'register';
-    const isHelp = tab === 'help';
-
-    const body = `
-      <div class="auth-tabs">
-        <button class="auth-tab-btn ${isLogin ? 'active' : ''}" onclick="window.khobgoh.openLoginModal('login')">
-          Воридшавӣ
-        </button>
-        <button class="auth-tab-btn ${isRegister ? 'active' : ''}" onclick="window.khobgoh.openLoginModal('register')">
-          Бақайдгирии мураббӣ
-        </button>
-        <button class="auth-tab-btn ${isHelp ? 'active' : ''}" onclick="window.khobgoh.openLoginModal('help')">
-          Ёрӣ ва дастур
-        </button>
-      </div>
-
-      ${isLogin ? `
-        <form id="loginForm" onsubmit="window.khobgoh.submitLogin(event); return false;">
-          <div style="text-align:center; margin-bottom:14px;">
-            <img src="assets/dormitory-logo.png" style="width:48px; height:48px; border-radius:10px; margin-bottom:6px;">
-            <h3 style="margin:0; font-size:16px; font-weight:800;">Воридшавӣ ба базаи ягона</h3>
-            <p style="margin:4px 0 0 0; font-size:13px; color:var(--text-muted);">Барои синхронизатсияи зинда бо ҳамаи телефонҳои кормандон</p>
-          </div>
-
-          <div id="loginErrorBox" style="display:none; padding:10px 14px; margin-bottom:12px; background:#fef2f2; border:1px solid #fca5a5; border-radius:8px; font-size:13px; color:#991b1b; line-height:1.4;"></div>
-
-          <div class="form-group">
-            <label class="form-label">Телефон ё Email *</label>
-            <input type="text" id="loginEmail" class="form-control" required placeholder="+992 900 00 00 00 ё nom@khobgoh.tj">
-          </div>
-
-          <div class="form-group">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label class="form-label">Парол *</label>
-              <a href="javascript:void(0)" onclick="window.khobgoh.forgotPassword()" style="font-size:12px; color:var(--primary); text-decoration:none;">Фаромӯш кардед?</a>
-            </div>
-            <input type="password" id="loginPassword" class="form-control" required placeholder="••••••••">
-          </div>
-
-          <div style="font-size:12px; color:var(--text-muted); margin-top:8px;">
-            Мураббии нав ҳастед? <a href="javascript:void(0)" onclick="window.khobgoh.openLoginModal('register')" style="color:var(--primary); font-weight:700;">Бо як қадам худро бақайд гиред →</a>
-          </div>
-        </form>
-      ` : isRegister ? `
-        <form id="regForm" onsubmit="window.khobgoh.submitSupervisorRegistration(event); return false;">
-          <div style="text-align:center; margin-bottom:14px;">
-            <div style="font-size:36px; margin-bottom:4px;">📋</div>
-            <h3 style="margin:0; font-size:16px; font-weight:800;">Бақайдгирии фаврии мураббӣ</h3>
-            <p style="margin:4px 0 0 0; font-size:13px; color:var(--text-muted);">Бидуни коди даъват — мустақиман сабти ном шавед</p>
-          </div>
-
-          <div id="regErrorBox" style="display:none; padding:10px 14px; margin-bottom:12px; background:#fef2f2; border:1px solid #fca5a5; border-radius:8px; font-size:13px; color:#991b1b; line-height:1.4;"></div>
-
-          <div class="form-group">
-            <label class="form-label">Ному насаби пурра *</label>
-            <input type="text" id="regName" class="form-control" required placeholder="масалан: Сафаров Ҷамшед">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Телефон ё Email *</label>
-            <input type="text" id="regContact" class="form-control" required placeholder="+992 900 00 00 00 ё nom@khobgoh.tj">
-          </div>
-
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-            <div class="form-group">
-              <label class="form-label">Парол *</label>
-              <input type="password" id="regPassword" class="form-control" required minlength="6" placeholder="камаш 6 аломат">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Такрори парол *</label>
-              <input type="password" id="regPassword2" class="form-control" required minlength="6" placeholder="••••••••">
-            </div>
-          </div>
-        </form>
-      ` : `
-        <div style="padding:4px 0; font-size:13px; line-height:1.6; color:var(--text-main);">
-          <h4 style="margin:0 0 8px 0; color:var(--emerald-800);">Барои чӣ синхронизатсия лозим аст?</h4>
-          <p style="margin:0 0 12px 0;">Ҳангоме ки кормандон ба система ворид мешаванд, ҳар як қайди давомот (ҳозир/ғоиб), қоидавайронкунӣ, ҷойи хоб ва навбатдории чой дар ҳамон сония ба телефони ҳамаи кормандони дигар интиқол меёбад.</p>
-
-          <h4 style="margin:12px 0 6px 0; color:var(--emerald-800);">Тарзи корбарӣ:</h4>
-          <ol style="margin:0; padding-left:18px;">
-            <li><b>Роҳбар (Manager):</b> Бо Email ва пароли роҳбарият ворид мешавад ва метавонад тамоми маълумотҳоро идора кунад.</li>
-            <li><b>Иловаи мураббӣ:</b> Роҳбар дар бахши Мураббиён мураббиро илова карда, барои ӯ «Коди даъват» месозад.</li>
-            <li><b>Мураббиён:</b> Дар ҳамин равзана дар ҷадвали «Бақайдгирии мураббӣ» коди даъват ва почтаи худро навишта, парол интихоб мекунанд.</li>
-          </ol>
-        </div>
-      `}
-    `;
-
-    const footer = isLogin ? `
-      <button class="btn btn-secondary" onclick="window.khobgoh.closeModal()">Бекор кардан</button>
-      <button class="btn btn-primary" id="loginSubmitBtn" onclick="window.khobgoh.submitLogin()">Ворид шудан</button>
-    ` : isRegister ? `
-      <button class="btn btn-secondary" onclick="window.khobgoh.closeModal()">Бекор кардан</button>
-      <button class="btn btn-primary" id="regSubmitBtn" onclick="window.khobgoh.submitSupervisorRegistration()">Бақайдгирӣ ва воридшавӣ</button>
-    ` : `
-      <button class="btn btn-secondary" onclick="window.khobgoh.closeModal()">Пӯшидан</button>
-      <button class="btn btn-primary" onclick="window.khobgoh.openLoginModal('login')">Ба бахши воридшавӣ</button>
-    `;
-
-    openModal("Ҳисоб ва Синхронизатсияи абрӣ", body, footer);
-  },
-
-  async submitLogin(e) {
+  // Auth Gate & Login Handlers (Admin-issued credentials only)
+  async submitGateLogin(e) {
     if (e && e.preventDefault) e.preventDefault();
-    const contact = document.getElementById("loginEmail")?.value?.trim();
-    const password = document.getElementById("loginPassword")?.value;
-    const errorBox = document.getElementById("loginErrorBox");
-    const submitBtn = document.getElementById("loginSubmitBtn");
+    const loginVal = document.getElementById("gateLoginInput")?.value?.trim();
+    const passVal = document.getElementById("gatePasswordInput")?.value;
+    const errorBox = document.getElementById("gateLoginError");
+    const submitBtn = document.getElementById("gateLoginBtn");
 
-    if (!contact || !password) {
+    if (!loginVal || !passVal) {
       if (errorBox) {
-        errorBox.textContent = "Лутфан Телефон/Email ва паролро ворид намоед.";
+        errorBox.textContent = "Лутфан логин ва паролро ворид кунед.";
         errorBox.style.display = "block";
       }
       return;
@@ -2052,34 +2132,83 @@ window.khobgoh = {
     }
 
     try {
-      showToast("Дар ҳоли санҷиш ва пайвастшавӣ...", "info");
-      await syncManager.login(contact, password);
-      closeModal();
-      showToast("Шумо бомуваффақият ворид шудед! Синхронизатсияи зинда фаъол шуд.", "success");
+      const profile = await syncManager.loginWithCredentials(loginVal, passVal);
+      showToast(`Хуш омадед, ${profile.name}!`, "success");
       renderApp();
     } catch (err) {
-      console.error("Login failed:", err);
-      let message = "Телефон/Email ё парол нодуруст аст.";
-      if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found") {
-        message = "Телефон/Email ё парол нодуруст аст (ё чунин корбар ҳанӯз дар база вуҷуд надорад).";
-      } else if (err.code === "auth/invalid-email") {
-        message = "Формати телефон ё Email нодуруст аст.";
-      } else if (err.code === "auth/network-request-failed") {
-        message = "Пайвасти интернет бо сервер қатъ шуд.";
-      } else if (err.message) {
-        message = err.message;
-      }
-
       if (errorBox) {
-        errorBox.innerHTML = `
-          <div style="font-weight:700;">❌ ${message}</div>
-          <div style="margin-top:8px; font-size:12px; color:#4b5563;">
-            Оё мехоҳед ин ҳисобро ҳамчун роҳбари нав (Manager) сабти ном кунед?
-          </div>
-          <button type="button" class="btn btn-outline btn-sm" onclick="window.khobgoh.registerDirectManager('${contact}')" style="margin-top:8px; width:100%; font-size:12px;">
-            ✨ Сабти номи ин ҳисоб дар база
-          </button>
-        `;
+        errorBox.textContent = "❌ " + (err.message || "Логин ё парол нодуруст аст.");
+        errorBox.style.display = "block";
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "🔑 Ворид шудан";
+      }
+    }
+  },
+
+  openLoginModal() {
+    const body = `
+      <form id="loginForm" onsubmit="window.khobgoh.submitLogin(event); return false;">
+        <div style="text-align:center; margin-bottom:14px;">
+          <img src="assets/dormitory-logo.png" style="width:48px; height:48px; border-radius:10px; margin-bottom:6px;">
+          <h3 style="margin:0; font-size:16px; font-weight:800;">Воридшавӣ ба барнома</h3>
+          <p style="margin:4px 0 0 0; font-size:13px; color:var(--text-muted);">Бо логин ва пароле, ки Админ додааст, ворид шавед</p>
+        </div>
+
+        <div id="loginErrorBox" style="display:none; padding:10px 14px; margin-bottom:12px; background:#fef2f2; border:1px solid #fca5a5; border-radius:8px; font-size:13px; color:#991b1b; line-height:1.4;"></div>
+
+        <div class="form-group">
+          <label class="form-label">Логин *</label>
+          <input type="text" id="loginEmail" class="form-control" required placeholder="Логинро ворид кунед">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Парол *</label>
+          <input type="password" id="loginPassword" class="form-control" required placeholder="••••••••">
+        </div>
+      </form>
+    `;
+
+    const footer = `
+      <button class="btn btn-secondary" onclick="window.khobgoh.closeModal()">Бекор кардан</button>
+      <button class="btn btn-primary" id="loginSubmitBtn" onclick="window.khobgoh.submitLogin()">Ворид шудан</button>
+    `;
+
+    openModal("Воридшавӣ ба ҳисоб", body, footer);
+  },
+
+  async submitLogin(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const loginVal = document.getElementById("loginEmail")?.value?.trim();
+    const password = document.getElementById("loginPassword")?.value;
+    const errorBox = document.getElementById("loginErrorBox");
+    const submitBtn = document.getElementById("loginSubmitBtn");
+
+    if (!loginVal || !password) {
+      if (errorBox) {
+        errorBox.textContent = "Лутфан логин ва паролро ворид намоед.";
+        errorBox.style.display = "block";
+      }
+      return;
+    }
+
+    if (errorBox) errorBox.style.display = "none";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Дар ҳоли санҷиш...";
+    }
+
+    try {
+      const profile = await syncManager.loginWithCredentials(loginVal, password);
+      closeModal();
+      showToast(`Хуш омадед, ${profile.name}!`, "success");
+      renderApp();
+    } catch (err) {
+      const message = err.message || "Логин ё парол нодуруст аст.";
+      if (errorBox) {
+        errorBox.textContent = "❌ " + message;
         errorBox.style.display = "block";
       }
       showToast(message, "error");
@@ -2218,7 +2347,8 @@ window.khobgoh = {
     try {
       await syncManager.logout();
       closeModal();
-      showToast("Шумо аз ҳисоб баромадед. Реҷаи офлайн фаъол шуд.", "info");
+      showToast("Шумо аз ҳисоб баромадед.", "info");
+      renderApp();
     } catch (e) {
       console.error("Logout error:", e);
     }

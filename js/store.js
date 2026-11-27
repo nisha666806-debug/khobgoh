@@ -1,9 +1,9 @@
-// Khobgoh Central State Store with LocalStorage persistence v3.8
-import { initialData } from "./data.js?v=3.8";
-import { translations } from "./translations.js?v=3.8";
-import { syncManager } from "./sync.js?v=3.8";
+// Khobgoh Central State Store with LocalStorage persistence v3.9
+import { initialData } from "./data.js?v=3.9";
+import { translations } from "./translations.js?v=3.9";
+import { syncManager } from "./sync.js?v=3.9";
 
-const STORAGE_KEY = "khobgoh_state_v3_8";
+const STORAGE_KEY = "khobgoh_state_v3_9";
 
 class Store {
   constructor() {
@@ -14,17 +14,16 @@ class Store {
   loadState() {
     try {
       if (typeof localStorage !== 'undefined') {
-        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("khobgoh_state_v3_7") || localStorage.getItem("khobgoh_state_v3_6");
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("khobgoh_state_v3_8") || localStorage.getItem("khobgoh_state_v3_7");
         if (saved) {
           const parsed = JSON.parse(saved);
           return {
             ...initialData,
             ...parsed,
             tea: {
-              recipes: parsed.tea?.recipes && parsed.tea.recipes.length ? parsed.tea.recipes : initialData.tea.recipes,
-              classSchedule: parsed.tea?.classSchedule && parsed.tea.classSchedule.length ? parsed.tea.classSchedule : initialData.tea.classSchedule
+              menu: Array.isArray(parsed.tea?.menu) ? parsed.tea.menu : []
             },
-            activeRole: parsed.activeRole || "manager",
+            activeRole: parsed.activeRole || "supervisor",
             lang: parsed.lang || "tg",
             theme: parsed.theme || "light",
             currentPage: parsed.currentPage === "chat" ? "dashboard" : (parsed.currentPage || "dashboard")
@@ -37,7 +36,8 @@ class Store {
 
     return {
       ...initialData,
-      activeRole: "manager",
+      tea: { menu: [] },
+      activeRole: "supervisor",
       lang: "tg",
       theme: "light",
       currentPage: "dashboard"
@@ -86,7 +86,7 @@ class Store {
   }
 
   canManageTea() {
-    return this.state.activeRole === "manager" || this.state.activeRole === "head";
+    return true;
   }
 
   isHeadSupervisor() {
@@ -318,12 +318,15 @@ class Store {
       name: sup.name,
       phone: sup.phone || "",
       email: sup.email || "",
+      login: (sup.login || "").trim(),
+      password: (sup.password || "").trim(),
       role: sup.role || "supervisor",
       room: sup.room || "201",
       bed: Number(sup.bed || 1)
     };
     this.state.supervisors.push(newSup);
     this.saveState();
+    syncManager.syncSupervisor(newSup, false);
     return newSup;
   }
 
@@ -333,6 +336,8 @@ class Store {
     }
     this.state.supervisors = this.state.supervisors.map(s => s.id === id ? { ...s, ...updates } : s);
     this.saveState();
+    const updated = this.state.supervisors.find(s => s.id === id);
+    if (updated) syncManager.syncSupervisor(updated, false);
   }
 
   deleteSupervisor(id) {
@@ -345,6 +350,7 @@ class Store {
       this.state.cleanlinessInspectorId = this.state.supervisors[0]?.id || "sup_1";
     }
     this.saveState();
+    syncManager.syncSupervisor({ id }, true);
   }
 
   // Set Room Leader
@@ -375,7 +381,37 @@ class Store {
     syncManager.syncMeta({ cleanlinessInspectorId: supervisorId });
   }
 
-  // --- Tea Recipes CRUD (Managed by Head Supervisor) ---
+  // --- Simple Breakfast & Dinner Tea Menu CRUD ---
+  addTeaMenuItem({ meal, title, note }) {
+    const newItem = {
+      id: "menu_" + Date.now(),
+      meal: meal === "dinner" ? "dinner" : "breakfast",
+      title: String(title || "").trim(),
+      note: String(note || "").trim()
+    };
+    if (!this.state.tea) this.state.tea = { menu: [] };
+    if (!Array.isArray(this.state.tea.menu)) this.state.tea.menu = [];
+    this.state.tea.menu.push(newItem);
+    this.saveState();
+    syncManager.syncMeta({ tea: this.state.tea });
+    return newItem;
+  }
+
+  updateTeaMenuItem(id, updates) {
+    if (!this.state.tea || !Array.isArray(this.state.tea.menu)) return;
+    this.state.tea.menu = this.state.tea.menu.map(item => item.id === id ? { ...item, ...updates } : item);
+    this.saveState();
+    syncManager.syncMeta({ tea: this.state.tea });
+  }
+
+  deleteTeaMenuItem(id) {
+    if (!this.state.tea || !Array.isArray(this.state.tea.menu)) return;
+    this.state.tea.menu = this.state.tea.menu.filter(item => item.id !== id);
+    this.saveState();
+    syncManager.syncMeta({ tea: this.state.tea });
+  }
+
+  // --- Tea Recipes CRUD (Legacy compatibility) ---
   addTeaRecipe(item) {
     if (!this.canManageTea()) {
       throw new Error("Танҳо Сармураббӣ ё Мудир метавонанд ресептҳои чойро илова кунанд.");
