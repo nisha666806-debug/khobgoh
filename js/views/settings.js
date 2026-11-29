@@ -1,6 +1,6 @@
-// Khobgoh Settings View v3.12
-import { store } from "../store.js?v=3.12";
-import { syncManager } from "../sync.js?v=3.12";
+// Khobgoh Settings View v3.13
+import { store } from "../store.js?v=3.13";
+import { syncManager } from "../sync.js?v=3.13";
 
 export function renderSettings() {
   const t = (k) => store.t(k);

@@ -1,5 +1,5 @@
 // Khobgoh Daily Activities View
-import { store } from "../store.js?v=3.12";
+import { store } from "../store.js?v=3.13";
 
 export function renderActivities() {
   const t = (k) => store.t(k);

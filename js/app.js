@@ -1,17 +1,17 @@
-// Khobgoh Main Application Controller v3.12
-import { store } from "./store.js?v=3.12";
-import { syncManager } from "./sync.js?v=3.12";
-import { renderDashboard } from "./views/dashboard.js?v=3.12";
-import { renderStudents } from "./views/students.js?v=3.12";
-import { renderRooms } from "./views/rooms.js?v=3.12";
-import { renderAttendance } from "./views/attendance.js?v=3.12";
-import { renderActivities } from "./views/activities.js?v=3.12";
-import { renderViolations } from "./views/violations.js?v=3.12";
-import { renderCleanliness } from "./views/cleanliness.js?v=3.12";
-import { renderRoster } from "./views/roster.js?v=3.12";
-import { renderSupervisors } from "./views/supervisors.js?v=3.12";
-import { renderTea } from "./views/tea.js?v=3.12";
-import { renderSettings } from "./views/settings.js?v=3.12";
+// Khobgoh Main Application Controller v3.13
+import { store } from "./store.js?v=3.13";
+import { syncManager } from "./sync.js?v=3.13";
+import { renderDashboard } from "./views/dashboard.js?v=3.13";
+import { renderStudents } from "./views/students.js?v=3.13";
+import { renderRooms } from "./views/rooms.js?v=3.13";
+import { renderAttendance } from "./views/attendance.js?v=3.13";
+import { renderActivities } from "./views/activities.js?v=3.13";
+import { renderViolations } from "./views/violations.js?v=3.13";
+import { renderCleanliness } from "./views/cleanliness.js?v=3.13";
+import { renderRoster } from "./views/roster.js?v=3.13";
+import { renderSupervisors } from "./views/supervisors.js?v=3.13";
+import { renderTea } from "./views/tea.js?v=3.13";
+import { renderSettings } from "./views/settings.js?v=3.13";
 
 // Toast notifications
 export function showToast(message, type = "success") {
@@ -47,11 +47,21 @@ export function openModal(title, bodyHtml, footerHtml = "") {
   modalBody.innerHTML = bodyHtml;
   modalFooter.innerHTML = footerHtml;
   backdrop.style.display = "flex";
+  if (typeof history !== "undefined" && history.pushState && window.location.hash !== "#modal") {
+    try {
+      history.pushState({ khobgohModal: true, prevPage: store.state.currentPage || "dashboard" }, "", "#modal");
+    } catch (e) {}
+  }
 }
 
-export function closeModal() {
+export function closeModal(fromPopState = false) {
   const backdrop = document.getElementById("modal-backdrop");
   if (backdrop) backdrop.style.display = "none";
+  if (!fromPopState && window.location.hash === "#modal" && typeof history !== "undefined" && history.replaceState) {
+    try {
+      history.replaceState({ khobgohPage: store.state.currentPage || "dashboard" }, "", `#${store.state.currentPage || "dashboard"}`);
+    } catch (e) {}
+  }
 }
 
 // Global PWA prompt holder
@@ -281,12 +291,25 @@ function renderCurrentPageView(page) {
 // Global actions exposed on window.khobgoh
 window.khobgoh = {
   navigate(page, fromPopState = false) {
+    const prevPage = store.state.currentPage;
     store.setPage(page);
+
     if (!fromPopState && typeof history !== "undefined" && history.pushState) {
       try {
-        history.pushState({ khobgohPage: page }, "");
+        const curHash = window.location.hash || "";
+        if (page === "dashboard") {
+          history.replaceState({ khobgohPage: "dashboard" }, "", "#dashboard");
+        } else if (curHash === "" || curHash === "#dashboard") {
+          // Coming from dashboard: push a real user-activated history entry with a distinct hash
+          history.replaceState({ khobgohPage: "dashboard" }, "", "#dashboard");
+          history.pushState({ khobgohPage: page }, "", `#${page}`);
+        } else {
+          // Already on a subpage or #menu: replace so 1 Back press always returns straight to Dashboard
+          history.replaceState({ khobgohPage: page }, "", `#${page}`);
+        }
       } catch (e) {}
     }
+
     window.scrollTo({ top: 0, behavior: "smooth" });
     document.querySelector(".main-content")?.scrollTo({ top: 0, behavior: "smooth" });
     const sidebar = document.getElementById("sidebar");
@@ -305,6 +328,16 @@ window.khobgoh = {
       overlay.style.display = isOpen ? "block" : "none";
       document.body.classList.toggle("sidebar-open", isOpen);
       document.documentElement.classList.toggle("sidebar-open", isOpen);
+      if (isOpen && typeof history !== "undefined" && history.pushState) {
+        try {
+          if (window.location.hash !== "#menu") {
+            if (!window.location.hash) {
+              history.replaceState({ khobgohPage: store.state.currentPage || "dashboard" }, "", `#${store.state.currentPage || "dashboard"}`);
+            }
+            history.pushState({ khobgohMenu: true, prevPage: store.state.currentPage || "dashboard" }, "", "#menu");
+          }
+        } catch (e) {}
+      }
     }
   },
 
@@ -2206,33 +2239,41 @@ window.addEventListener("keydown", (e) => {
 });
 
 // Mobile Back button ("Назад") handler: return to Dashboard instead of exiting the app
-let lastDashboardBackTs = 0;
+// Uses real user-gesture hash history entries so Android Chrome & PWAs never skip them
+function ensureUserActivatedBackGuard() {
+  try {
+    if (typeof history !== "undefined" && history.pushState) {
+      const page = store.state.currentPage || "dashboard";
+      if (page !== "dashboard" && window.location.hash !== `#${page}`) {
+        history.replaceState({ khobgohPage: "dashboard" }, "", "#dashboard");
+        history.pushState({ khobgohPage: page }, "", `#${page}`);
+      }
+    }
+  } catch (e) {}
+}
+window.addEventListener("pointerdown", ensureUserActivatedBackGuard, { once: true, passive: true });
+
 window.addEventListener("popstate", () => {
-  const modalOpen = document.querySelector(".modal-backdrop");
-  if (modalOpen) {
-    closeModal();
-    try { history.pushState({ khobgohPage: store.state.currentPage || "dashboard" }, ""); } catch (e) {}
+  const modalBackdrop = document.getElementById("modal-backdrop");
+  if (modalBackdrop && modalBackdrop.style.display === "flex") {
+    closeModal(true);
     return;
   }
 
   const sidebar = document.getElementById("sidebar");
   if (sidebar && sidebar.classList.contains("open")) {
-    window.khobgoh.toggleMobileSidebar();
-    try { history.pushState({ khobgohPage: store.state.currentPage || "dashboard" }, ""); } catch (e) {}
+    sidebar.classList.remove("open");
+    const overlay = document.getElementById("sidebar-overlay");
+    if (overlay) overlay.style.display = "none";
+    document.body.classList.remove("sidebar-open");
+    document.documentElement.classList.remove("sidebar-open");
     return;
   }
 
   if (store.state.currentPage !== "dashboard") {
     window.khobgoh.navigate("dashboard", true);
-    try { history.pushState({ khobgohPage: "dashboard" }, ""); } catch (e) {}
+    try { history.replaceState({ khobgohPage: "dashboard" }, "", "#dashboard"); } catch (e) {}
     return;
-  }
-
-  const now = Date.now();
-  if (now - lastDashboardBackTs > 2200) {
-    lastDashboardBackTs = now;
-    showToast("Шумо дар панели асосӣ ҳастед", "info");
-    try { history.pushState({ khobgohPage: "dashboard" }, ""); } catch (e) {}
   }
 });
 
@@ -2244,9 +2285,8 @@ store.subscribe(() => {
 // Immediate Fail-Safe Boot (Never blocked by DOMContentLoaded or network)
 function bootApp() {
   try {
-    if (typeof history !== "undefined" && history.replaceState) {
-      history.replaceState({ khobgohPage: "dashboard", sentinel: true }, "");
-      history.pushState({ khobgohPage: store.state.currentPage || "dashboard" }, "");
+    if (typeof history !== "undefined" && history.replaceState && !window.location.hash) {
+      history.replaceState({ khobgohPage: store.state.currentPage || "dashboard" }, "", `#${store.state.currentPage || "dashboard"}`);
     }
   } catch (e) {}
 

@@ -1,5 +1,5 @@
-// Khobgoh Kitchen Menu View v3.12 (Weekly Day-by-Day Breakfast & Dinner Menu)
-import { store } from "../store.js?v=3.12";
+// Khobgoh Kitchen Menu View v3.13 (Weekly Day-by-Day Breakfast & Dinner Menu)
+import { store } from "../store.js?v=3.13";
 
 const WEEK_DAYS = [
   { key: "mon", label: "Душанбе" },
