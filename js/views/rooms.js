@@ -1,5 +1,5 @@
 // Khobgoh Rooms View v3.0 (Custom Room Numbering, Leaders & Supervisor Quarters)
-import { store } from "../store.js?v=3.13";
+import { store } from "../store.js?v=3.14";
 
 export function renderRooms() {
   const t = (k) => store.t(k);
@@ -46,7 +46,7 @@ export function renderRooms() {
                     <span>${room.name || 'Ҳуҷра'}</span>
                   </h3>
                   <div style="font-size:13px; color:var(--text-muted); margin-top:3px;">
-                    Рақами ҳуҷра: <b style="color:var(--text-main); font-size:14px;">№ ${room.id}</b> • Ошёнаи ${room.floor || 1} • Иқтидор: ${room.capacity} ҷой
+                    Рақами ҳуҷра: <b style="color:var(--text-main); font-size:14px;">№ ${room.id}</b> • Иқтидор: ${room.capacity} ҷой
                   </div>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
@@ -133,7 +133,7 @@ export function renderRooms() {
               <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
                   <h3 style="margin:0; font-size:17px; font-weight:800; color:var(--text-main);">${room.name || 'Мураббиён ' + room.id}</h3>
-                  <div style="font-size:13px; color:var(--text-muted); margin-top:3px;">Рақами ҳуҷра: <b style="color:var(--text-main); font-size:14px;">№ ${room.id}</b> • Ошёнаи ${room.floor || 2} • Иқтидор: ${room.capacity || 4} ҷой</div>
+                  <div style="font-size:13px; color:var(--text-muted); margin-top:3px;">Рақами ҳуҷра: <b style="color:var(--text-main); font-size:14px;">№ ${room.id}</b> • Иқтидор: ${room.capacity || 4} ҷой</div>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
                   <span class="status-pill status-permission">

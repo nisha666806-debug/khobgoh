@@ -1,5 +1,5 @@
 // Khobgoh Cleanliness View v3.0 (Inspector-only grading & Daily History tracking)
-import { store } from "../store.js?v=3.13";
+import { store } from "../store.js?v=3.14";
 
 export function renderCleanliness() {
   const t = (k) => store.t(k);

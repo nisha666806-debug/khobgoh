@@ -1,7 +1,7 @@
-// Khobgoh Central State Store with LocalStorage persistence v3.13
-import { initialData } from "./data.js?v=3.13";
-import { translations } from "./translations.js?v=3.13";
-import { syncManager } from "./sync.js?v=3.13";
+// Khobgoh Central State Store with LocalStorage persistence v3.14
+import { initialData } from "./data.js?v=3.14";
+import { translations } from "./translations.js?v=3.14";
+import { syncManager } from "./sync.js?v=3.14";
 
 const STORAGE_KEY = "khobgoh_state_v3_10";
 

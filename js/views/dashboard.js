@@ -1,5 +1,5 @@
 // Khobgoh Dashboard View v2.2
-import { store } from "../store.js?v=3.13";
+import { store } from "../store.js?v=3.14";
 
 export function renderDashboard() {
   const stats = store.getStats();

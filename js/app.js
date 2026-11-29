@@ -1,17 +1,17 @@
-// Khobgoh Main Application Controller v3.13
-import { store } from "./store.js?v=3.13";
-import { syncManager } from "./sync.js?v=3.13";
-import { renderDashboard } from "./views/dashboard.js?v=3.13";
-import { renderStudents } from "./views/students.js?v=3.13";
-import { renderRooms } from "./views/rooms.js?v=3.13";
-import { renderAttendance } from "./views/attendance.js?v=3.13";
-import { renderActivities } from "./views/activities.js?v=3.13";
-import { renderViolations } from "./views/violations.js?v=3.13";
-import { renderCleanliness } from "./views/cleanliness.js?v=3.13";
-import { renderRoster } from "./views/roster.js?v=3.13";
-import { renderSupervisors } from "./views/supervisors.js?v=3.13";
-import { renderTea } from "./views/tea.js?v=3.13";
-import { renderSettings } from "./views/settings.js?v=3.13";
+// Khobgoh Main Application Controller v3.14
+import { store } from "./store.js?v=3.14";
+import { syncManager } from "./sync.js?v=3.14";
+import { renderDashboard } from "./views/dashboard.js?v=3.14";
+import { renderStudents } from "./views/students.js?v=3.14";
+import { renderRooms } from "./views/rooms.js?v=3.14";
+import { renderAttendance } from "./views/attendance.js?v=3.14";
+import { renderActivities } from "./views/activities.js?v=3.14";
+import { renderViolations } from "./views/violations.js?v=3.14";
+import { renderCleanliness } from "./views/cleanliness.js?v=3.14";
+import { renderRoster } from "./views/roster.js?v=3.14";
+import { renderSupervisors } from "./views/supervisors.js?v=3.14";
+import { renderTea } from "./views/tea.js?v=3.14";
+import { renderSettings } from "./views/settings.js?v=3.14";
 
 // Toast notifications
 export function showToast(message, type = "success") {
@@ -74,15 +74,26 @@ window.addEventListener("beforeinstallprompt", (e) => {
 });
 
 // Render Shell and Page View
+let __khobgohLastRenderedPage = null;
+
 function renderApp() {
   const state = store.state;
   const t = (k) => store.t(k);
   const root = document.getElementById("app-root");
   if (!root) return;
 
-  // Ensure scroll lock is reset on re-render
-  document.body.classList.remove("sidebar-open");
-  document.documentElement.classList.remove("sidebar-open");
+  // Save scroll positions BEFORE re-rendering so clicking any button NEVER jumps back to top!
+  const samePage = __khobgohLastRenderedPage === state.currentPage;
+  const prevMainScroll = samePage ? (document.querySelector(".main-content")?.scrollTop || 0) : 0;
+  const prevNavScroll = document.querySelector(".nav-links")?.scrollTop || 0;
+  const prevWindowScroll = samePage ? (window.scrollY || 0) : 0;
+  const wasSidebarOpen = samePage && Boolean(document.getElementById("sidebar")?.classList.contains("open"));
+  __khobgohLastRenderedPage = state.currentPage;
+
+  if (!wasSidebarOpen) {
+    document.body.classList.remove("sidebar-open");
+    document.documentElement.classList.remove("sidebar-open");
+  }
 
   // Apply theme
   document.documentElement.setAttribute("data-theme", state.theme);
@@ -268,6 +279,23 @@ function renderApp() {
   if (window.innerWidth <= 860) {
     const menuBtn = document.getElementById("btn-toggle-menu");
     if (menuBtn) menuBtn.style.display = "inline-flex";
+  }
+
+  // Restore scroll positions (prevents screen jumping to top when pressing buttons!)
+  const mainEl = document.querySelector(".main-content");
+  const navEl = document.querySelector(".nav-links");
+  if (mainEl && prevMainScroll > 0) mainEl.scrollTop = prevMainScroll;
+  if (navEl && prevNavScroll > 0) navEl.scrollTop = prevNavScroll;
+  if (prevWindowScroll > 0) window.scrollTo(0, prevWindowScroll);
+
+  // Preserve open mobile drawer if a background cloud update triggered renderApp
+  if (wasSidebarOpen) {
+    const sb = document.getElementById("sidebar");
+    const ov = document.getElementById("sidebar-overlay");
+    if (sb) sb.classList.add("open");
+    if (ov) ov.style.display = "block";
+    document.body.classList.add("sidebar-open");
+    document.documentElement.classList.add("sidebar-open");
   }
 }
 
@@ -1111,7 +1139,14 @@ window.khobgoh = {
     showToast("Масъули тозагӣ сабт шуд!", "success");
   },
 
-  // Students filtering
+  // Students sorting & filtering
+  studentSortBy: "",
+
+  changeStudentSort(val) {
+    window.khobgoh.studentSortBy = val || "";
+    renderApp();
+  },
+
   filterStudents() {
     const search = document.getElementById("studentSearchInput")?.value.toLowerCase().trim() || "";
     const filterClass = document.getElementById("studentClassFilter")?.value.toLowerCase().trim() || "";
@@ -1119,19 +1154,27 @@ window.khobgoh = {
     const status = document.getElementById("studentStatusFilter")?.value || "";
 
     const rows = document.querySelectorAll("#studentsTable tbody tr");
+    let visibleIdx = 0;
     rows.forEach(row => {
+      if (!row.hasAttribute("data-name")) return;
       const name = row.getAttribute("data-name") || "";
-      const sid = row.getAttribute("data-id") || "";
       const sroom = row.getAttribute("data-room") || "";
       const scourse = row.getAttribute("data-course") || "";
+      const ssup = row.getAttribute("data-supervisor") || "";
       const sstatus = row.getAttribute("data-status") || "";
 
-      const matchesSearch = !search || name.includes(search) || sid.includes(search) || scourse.includes(search);
+      const matchesSearch = !search || name.includes(search) || scourse.includes(search) || ssup.includes(search) || sroom.includes(search);
       const matchesClass = !filterClass || scourse.includes(filterClass);
       const matchesRoom = !room || sroom === room;
       const matchesStatus = !status || sstatus === status;
 
-      row.style.display = matchesSearch && matchesClass && matchesRoom && matchesStatus ? "" : "none";
+      const visible = matchesSearch && matchesClass && matchesRoom && matchesStatus;
+      row.style.display = visible ? "" : "none";
+      if (visible) {
+        visibleIdx++;
+        const numCell = row.querySelector(".std-row-num");
+        if (numCell) numCell.textContent = String(visibleIdx);
+      }
     });
   },
 
@@ -1150,15 +1193,9 @@ window.khobgoh = {
           <input type="text" id="customRoomId" class="form-control" required placeholder="масалан: 108, 204, 301">
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label class="form-label">Иқтидор (Миқдори катҳо) *</label>
-            <input type="number" id="customRoomCap" min="1" max="24" value="8" class="form-control" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Ошёна</label>
-            <input type="number" id="customRoomFloor" min="1" max="5" value="1" class="form-control">
-          </div>
+        <div class="form-group">
+          <label class="form-label">Иқтидор (Миқдори катҳо) *</label>
+          <input type="number" id="customRoomCap" min="1" max="24" value="8" class="form-control" required>
         </div>
 
         <div class="form-group">
@@ -1208,15 +1245,9 @@ window.khobgoh = {
           <label class="form-label">Рақами ҳуҷра (дар қисми поёнӣ) *</label>
           <input type="text" id="supRoomId" class="form-control" required placeholder="масалан: 201, 202, 203">
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label class="form-label">Иқтидор (Катҳои хоб) *</label>
-            <input type="number" id="supRoomCap" min="1" max="10" value="4" class="form-control" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Ошёна</label>
-            <input type="number" id="supRoomFloor" min="1" max="5" value="2" class="form-control">
-          </div>
+        <div class="form-group">
+          <label class="form-label">Иқтидор (Катҳои хоб) *</label>
+          <input type="number" id="supRoomCap" min="1" max="10" value="4" class="form-control" required>
         </div>
       </form>
     `;
@@ -1257,15 +1288,9 @@ window.khobgoh = {
           <label class="form-label">Рақами ҳуҷра (дар қисми поёнӣ) *</label>
           <input type="text" id="editRoomId" class="form-control" value="${room.id}" required placeholder="Рақами ҳуҷра, масалан: 101">
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label class="form-label">Иқтидор (Ҷой / Кат) *</label>
-            <input type="number" id="editRoomCap" class="form-control" value="${room.capacity}" min="1" max="24" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Ошёна *</label>
-            <input type="number" id="editRoomFloor" class="form-control" value="${room.floor || 1}" min="1" max="5" required>
-          </div>
+        <div class="form-group">
+          <label class="form-label">Иқтидор (Ҷой / Кат) *</label>
+          <input type="number" id="editRoomCap" class="form-control" value="${room.capacity}" min="1" max="24" required>
         </div>
         <div class="form-group">
           <label class="form-label">Навъи ҳуҷра</label>
@@ -1667,10 +1692,6 @@ window.khobgoh = {
       <div class="form-group">
         <label class="form-label">Курс / Синф</label>
         <input type="text" id="editStdCourse" class="form-control" value="${s.course || ''}">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Телефон</label>
-        <input type="text" id="editStdPhone" class="form-control" value="${s.phone || ''}">
       </div>
     `;
 

@@ -1,5 +1,5 @@
 // Khobgoh Violations View v2.4 (Without Severity / Бе дараҷа)
-import { store } from "../store.js?v=3.13";
+import { store } from "../store.js?v=3.14";
 
 export function renderViolations() {
   const t = (k) => store.t(k);
@@ -15,10 +15,6 @@ export function renderViolations() {
         <button class="btn btn-primary" onclick="window.khobgoh.openAddViolationModal()">
           ${t('viol_btn_add')}
         </button>
-      </div>
-
-      <div class="card" style="margin-bottom:16px; padding:12px 16px; background:var(--surface-muted); font-size:13px; color:var(--text-muted);">
-        ℹ️ <b>Озодии сабт:</b> Ҳамаи мураббиён ҳуқуқ доранд қоидавайронкунии ҳамаи талабагони хобгоҳро сабт намоянд.
       </div>
 
       <div class="table-container">
