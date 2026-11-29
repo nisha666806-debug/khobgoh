@@ -1,5 +1,5 @@
 // Khobgoh Rooms View v3.0 (Custom Room Numbering, Leaders & Supervisor Quarters)
-import { store } from "../store.js?v=3.11";
+import { store } from "../store.js?v=3.12";
 
 export function renderRooms() {
   const t = (k) => store.t(k);
@@ -15,8 +15,7 @@ export function renderRooms() {
     <div class="page-container">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:16px;">
         <div>
-          <h1 style="font-size:24px; font-weight:800; margin:0 0 4px 0; color:var(--text-main);">${t('rooms_title')}</h1>
-          <p style="margin:0; color:var(--text-muted); font-size:14px;">Танзими рақами ҳуҷраҳо, масъулони ҳуҷра ва сардорон аз ҷониби Сармураббӣ</p>
+          <h1 style="font-size:24px; font-weight:800; margin:0; color:var(--text-main);">${t('rooms_title')}</h1>
         </div>
         ${canManage ? `
           <button class="btn btn-primary" onclick="window.khobgoh.openAddCustomRoomModal()">
@@ -34,9 +33,10 @@ export function renderRooms() {
 
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:18px; margin-bottom:36px;">
         ${studentRooms.map(room => {
-          const roomStudents = students.filter(s => s.room === room.id && s.status === 'Active');
+          const roomStudents = students.filter(s => String(s.room) === String(room.id) && s.status === 'Active');
           const occupiedCount = roomStudents.length;
-          const supInCharge = supervisors.find(s => s.id === room.supervisorId);
+          const supInCharge = supervisors.find(s => String(s.id) === String(room.supervisorId));
+          const supDisplayName = supInCharge ? supInCharge.name : (room.supervisorName || 'Таъин нашудааст');
 
           return `
             <div class="room-card-modern">
@@ -68,7 +68,7 @@ export function renderRooms() {
               <div style="padding:8px 12px; background:rgba(99, 102, 241, 0.08); border:1px solid rgba(99, 102, 241, 0.25); border-radius:var(--radius-sm); display:flex; justify-content:space-between; align-items:center;">
                 <div style="font-size:12px; color:var(--indigo-700); font-weight:700; display:flex; align-items:center; gap:6px;">
                   <span>👔 Мураббии масъул:</span>
-                  <span style="color:var(--text-main); font-weight:800;">${supInCharge ? supInCharge.name : 'Таъин нашудааст'}</span>
+                  <span style="color:var(--text-main); font-weight:800;">${supDisplayName}</span>
                 </div>
                 ${canManage ? `
                   <button class="btn btn-secondary btn-sm" style="padding:2px 8px; font-size:11px;" onclick="window.khobgoh.openAssignSupervisorToRoomModal('${room.id}')">

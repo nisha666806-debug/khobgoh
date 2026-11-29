@@ -1,17 +1,17 @@
-// Khobgoh Main Application Controller v3.11
-import { store } from "./store.js?v=3.11";
-import { syncManager } from "./sync.js?v=3.11";
-import { renderDashboard } from "./views/dashboard.js?v=3.11";
-import { renderStudents } from "./views/students.js?v=3.11";
-import { renderRooms } from "./views/rooms.js?v=3.11";
-import { renderAttendance } from "./views/attendance.js?v=3.11";
-import { renderActivities } from "./views/activities.js?v=3.11";
-import { renderViolations } from "./views/violations.js?v=3.11";
-import { renderCleanliness } from "./views/cleanliness.js?v=3.11";
-import { renderRoster } from "./views/roster.js?v=3.11";
-import { renderSupervisors } from "./views/supervisors.js?v=3.11";
-import { renderTea } from "./views/tea.js?v=3.11";
-import { renderSettings } from "./views/settings.js?v=3.11";
+// Khobgoh Main Application Controller v3.12
+import { store } from "./store.js?v=3.12";
+import { syncManager } from "./sync.js?v=3.12";
+import { renderDashboard } from "./views/dashboard.js?v=3.12";
+import { renderStudents } from "./views/students.js?v=3.12";
+import { renderRooms } from "./views/rooms.js?v=3.12";
+import { renderAttendance } from "./views/attendance.js?v=3.12";
+import { renderActivities } from "./views/activities.js?v=3.12";
+import { renderViolations } from "./views/violations.js?v=3.12";
+import { renderCleanliness } from "./views/cleanliness.js?v=3.12";
+import { renderRoster } from "./views/roster.js?v=3.12";
+import { renderSupervisors } from "./views/supervisors.js?v=3.12";
+import { renderTea } from "./views/tea.js?v=3.12";
+import { renderSettings } from "./views/settings.js?v=3.12";
 
 // Toast notifications
 export function showToast(message, type = "success") {
@@ -236,7 +236,7 @@ function renderApp() {
           <div style="display:flex; align-items:center; gap:8px;">
             <!-- Language Quick Switcher -->
             <button class="btn btn-secondary btn-sm" onclick="window.khobgoh.toggleLanguage()" title="Ивази забон (Language)">
-              🌐 ${state.lang.toUpperCase()}
+              🌐 ${state.lang === 'tg' ? 'TJ' : state.lang.toUpperCase()}
             </button>
 
             <!-- Theme Quick Switcher -->
@@ -280,8 +280,13 @@ function renderCurrentPageView(page) {
 
 // Global actions exposed on window.khobgoh
 window.khobgoh = {
-  navigate(page) {
+  navigate(page, fromPopState = false) {
     store.setPage(page);
+    if (!fromPopState && typeof history !== "undefined" && history.pushState) {
+      try {
+        history.pushState({ khobgohPage: page }, "");
+      } catch (e) {}
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
     document.querySelector(".main-content")?.scrollTo({ top: 0, behavior: "smooth" });
     const sidebar = document.getElementById("sidebar");
@@ -580,8 +585,17 @@ window.khobgoh = {
     const uniqueIds = [...new Set(ids)];
 
     store.setDayRoster(dayKey, uniqueIds);
+    const dayObj = (store.state.roster || []).find(r => r.day === dayKey);
+    const dayLabel = dayObj?.label || dayKey;
+    const appointedSups = uniqueIds
+      .map(id => (store.state.supervisors || []).find(s => s.id === id))
+      .filter(Boolean);
+    if (appointedSups.length > 0) {
+      syncManager.sendDutyNotifications(dayKey, dayLabel, appointedSups);
+    }
+
     closeModal();
-    showToast(`Навбатдорони рӯзи сабтшуда бо муваффақият таъин шуданд!`, "success");
+    showToast(`Навбатдорони рӯзи ${dayLabel} таъин шуданд ва огоҳинома ба онҳо фиристода шуд!`, "success");
   },
 
   // Supervisor CRUD Modals (Admin-issued Login & Password + Auto-Occupy Room Bed)
@@ -1197,7 +1211,7 @@ window.khobgoh = {
       showToast("Дастрасӣ танҳо барои Сармураббӣ ва Мудир!", "error");
       return;
     }
-    const room = store.state.rooms.find(r => r.id === roomId);
+    const room = store.state.rooms.find(r => String(r.id) === String(roomId));
     if (!room) return;
 
     const body = `
@@ -1250,7 +1264,8 @@ window.khobgoh = {
 
     store.updateRoom(roomId, { id: newId, name, capacity, floor, type });
     closeModal();
-    showToast(`Ҳуҷраи ${newId} (${name || newId}) бомуваффақият сабт шуд!`, "success");
+    renderApp();
+    showToast(`Ҳуҷраи №${newId} (${name || newId}) бомуваффақият сабт шуд!`, "success");
   },
 
   deleteRoom(roomId) {
@@ -1276,17 +1291,17 @@ window.khobgoh = {
       showToast("Дастрасӣ танҳо барои Сармураббӣ ва Мудир!", "error");
       return;
     }
-    const room = store.state.rooms.find(r => r.id === roomId);
+    const room = store.state.rooms.find(r => String(r.id) === String(roomId));
     if (!room) return;
     const supervisors = store.state.supervisors || [];
 
     const body = `
       <div class="form-group">
-        <label class="form-label">Мураббии масъулро барои Ҳуҷраи ${roomId} интихоб кунед:</label>
+        <label class="form-label">Мураббии масъулро барои Ҳуҷраи №${room.id} интихоб кунед:</label>
         <select id="supInChargeSelect" class="form-control">
           <option value="">-- Бе мураббии масъул --</option>
           ${supervisors.map(s => `
-            <option value="${s.id}" ${room.supervisorId === s.id ? 'selected' : ''}>
+            <option value="${s.id}" ${String(room.supervisorId) === String(s.id) ? 'selected' : ''}>
               ${s.name} (${s.role === 'head' ? '👑 Сармураббӣ' : 'Мураббӣ'}, ${s.phone || ''})
             </option>
           `).join('')}
@@ -1303,11 +1318,12 @@ window.khobgoh = {
   },
 
   saveRoomSupervisorAssignment(roomId) {
-    const supervisorId = document.getElementById("supInChargeSelect")?.value || null;
+    const supervisorId = document.getElementById("supInChargeSelect")?.value || "";
     store.setRoomSupervisor(roomId, supervisorId);
     closeModal();
-    const sup = store.state.supervisors.find(s => s.id === supervisorId);
-    showToast(sup ? `${sup.name} мураббии масъули Ҳуҷраи ${roomId} таъин шуд!` : `Мураббии масъул барои Ҳуҷраи ${roomId} бекор шуд.`, "success");
+    renderApp();
+    const sup = store.state.supervisors.find(s => String(s.id) === String(supervisorId));
+    showToast(sup ? `${sup.name} мураббии масъули Ҳуҷраи №${roomId} таъин шуд!` : `Мураббии масъул барои Ҳуҷраи №${roomId} бекор шуд.`, "success");
   },
 
   openSetSupervisorRoomLeaderModal(roomId) {
@@ -1513,34 +1529,16 @@ window.khobgoh = {
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
           <div class="form-group">
-            <label class="form-label">${t('students_col_room')} (Муайянкунии озод) *</label>
-            <input type="text" id="newStdRoom" list="roomListOptions" class="form-control" required placeholder="Масалан: 101, 102, 205...">
-            <datalist id="roomListOptions">
-              ${rooms.map(r => `<option value="${r.id}">${r.name}</option>`).join('')}
-            </datalist>
+            <label class="form-label">${t('students_col_room')} *</label>
+            <select id="newStdRoom" class="form-control" required>
+              ${rooms.map(r => `<option value="${r.id}">${r.name || ('Ҳуҷраи ' + r.id)} (№ ${r.id})</option>`).join('')}
+            </select>
           </div>
 
-          <div class="form-group">
-            <label class="form-label">${t('students_col_bed')} (Ҷой) *</label>
-            <input type="number" id="newStdBed" min="1" max="20" value="1" class="form-control" required>
-          </div>
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
           <div class="form-group">
             <label class="form-label">${t('students_col_course')}</label>
             <input type="text" id="newStdCourse" class="form-control" placeholder="Синфи 7-А, 8, 9, 10, 11">
           </div>
-
-          <div class="form-group">
-            <label class="form-label">${t('students_col_phone')}</label>
-            <input type="text" id="newStdPhone" class="form-control" placeholder="+992 900 00 00 00">
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Ному рақами волидайн (Guardian)</label>
-          <input type="text" id="newStdGuardian" class="form-control" placeholder="Падар/Модар: +992...">
         </div>
       </form>
     `;
@@ -1557,16 +1555,14 @@ window.khobgoh = {
     e.preventDefault();
     const name = document.getElementById("newStdName")?.value.trim();
     const room = document.getElementById("newStdRoom")?.value;
-    const bed = document.getElementById("newStdBed")?.value;
     const course = document.getElementById("newStdCourse")?.value.trim();
-    const phone = document.getElementById("newStdPhone")?.value.trim();
-    const guardian = document.getElementById("newStdGuardian")?.value.trim();
 
-    if (!name || !room || !bed) return;
+    if (!name || !room) return;
 
-    store.addStudent({ name, room, bed, course, phone, guardian });
+    const created = store.addStudent({ name, room, course });
     closeModal();
-    showToast(`Талаба ${name} бо муваффақият сабт шуд!`, "success");
+    renderApp();
+    showToast(`Талаба ${name} дар Ҳуҷраи №${created.room} (Ҷойи №${created.bed}) сабт шуд!`, "success");
   },
 
   openAssignBedModal(roomId, bedNum) {
@@ -2202,10 +2198,41 @@ window.khobgoh = {
   closeModal
 };
 
-// Keyboard shortcut: Escape closes modal (Requirement 5)
+// Keyboard shortcut: Escape closes modal
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     closeModal();
+  }
+});
+
+// Mobile Back button ("Назад") handler: return to Dashboard instead of exiting the app
+let lastDashboardBackTs = 0;
+window.addEventListener("popstate", () => {
+  const modalOpen = document.querySelector(".modal-backdrop");
+  if (modalOpen) {
+    closeModal();
+    try { history.pushState({ khobgohPage: store.state.currentPage || "dashboard" }, ""); } catch (e) {}
+    return;
+  }
+
+  const sidebar = document.getElementById("sidebar");
+  if (sidebar && sidebar.classList.contains("open")) {
+    window.khobgoh.toggleMobileSidebar();
+    try { history.pushState({ khobgohPage: store.state.currentPage || "dashboard" }, ""); } catch (e) {}
+    return;
+  }
+
+  if (store.state.currentPage !== "dashboard") {
+    window.khobgoh.navigate("dashboard", true);
+    try { history.pushState({ khobgohPage: "dashboard" }, ""); } catch (e) {}
+    return;
+  }
+
+  const now = Date.now();
+  if (now - lastDashboardBackTs > 2200) {
+    lastDashboardBackTs = now;
+    showToast("Шумо дар панели асосӣ ҳастед", "info");
+    try { history.pushState({ khobgohPage: "dashboard" }, ""); } catch (e) {}
   }
 });
 
@@ -2216,6 +2243,13 @@ store.subscribe(() => {
 
 // Immediate Fail-Safe Boot (Never blocked by DOMContentLoaded or network)
 function bootApp() {
+  try {
+    if (typeof history !== "undefined" && history.replaceState) {
+      history.replaceState({ khobgohPage: "dashboard", sentinel: true }, "");
+      history.pushState({ khobgohPage: store.state.currentPage || "dashboard" }, "");
+    }
+  } catch (e) {}
+
   try {
     renderApp();
   } catch (err) {

@@ -1,5 +1,5 @@
 // Khobgoh Dashboard View v2.2
-import { store } from "../store.js?v=3.11";
+import { store } from "../store.js?v=3.12";
 
 export function renderDashboard() {
   const stats = store.getStats();
@@ -14,29 +14,10 @@ export function renderDashboard() {
 
   return `
     <div class="page-container">
-      <!-- Supervisor on duty alert banner -->
-      <div class="card" style="margin-bottom:20px; border-left:5px solid var(--emerald-500); background:var(--emerald-50); padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div style="display:flex; align-items:center; gap:12px;">
-          <span style="font-size:24px;">🔔</span>
-          <div>
-            <div style="font-weight:800; font-size:14px; color:var(--emerald-900);">${t('roster_alert_active')} (${todayRoster.label || 'Имрӯз'})</div>
-            <div style="font-size:12px; color:var(--emerald-700);">
-              ${todaySups.length > 0 
-                ? `Мураббиёни навбатдори имрӯза (${todaySups.length} нафар): <b>${todaySups.map(s => s.name).join(' • ')}</b>` 
-                : 'Навбатдорони имрӯза ҳанӯз таъин нашудаанд'}
-            </div>
-          </div>
-        </div>
-        <button class="btn btn-sm btn-primary" onclick="window.khobgoh.navigate('roster')">
-          Дидани ҷадвал
-        </button>
-      </div>
-
       <!-- Welcome Header -->
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:16px;">
         <div>
-          <h1 style="font-size:24px; font-weight:800; margin:0 0 4px 0; color:var(--text-main);">${t('nav_dashboard')}</h1>
-          <p style="margin:0; color:var(--text-muted); font-size:14px;">Идоракунии муосири хобгоҳ ва назорати талабагон</p>
+          <h1 style="font-size:24px; font-weight:800; margin:0; color:var(--text-main);">${t('nav_dashboard')}</h1>
         </div>
         <div style="display:flex; gap:10px;">
           <button class="btn btn-secondary btn-sm" onclick="window.khobgoh.navigate('attendance')">

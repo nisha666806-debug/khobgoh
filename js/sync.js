@@ -223,12 +223,82 @@ class SyncManager {
           if (data && Array.isArray(data.items)) {
             this.store.state.roster = data.items;
             this.store.saveState();
+            if (typeof window !== "undefined" && window.khobgoh?.renderApp) {
+              window.khobgoh.renderApp();
+            }
           }
         }
       }, err => console.debug("Roster snapshot info:", err));
       this.unsubscribers.push(unsub);
     } catch (e) {
       console.debug("Roster listener init error:", e);
+    }
+
+    // 6b. Targeted Duty Notifications listener (ONLY for the appointed supervisor!)
+    try {
+      const unsub = this.fb.onSnapshot(this.fb.collection(db, "duty_notifications"), (snap) => {
+        if (!this.userProfile || snap.empty) return;
+        const myId = String(this.userProfile.id || this.userProfile.uid || "");
+        const myLogin = String(this.userProfile.login || "").trim().toLowerCase();
+        if (!myId || myId === "admin") return;
+
+        let seenIds = [];
+        try {
+          seenIds = JSON.parse(localStorage.getItem("khobgoh_seen_duty_notifs") || "[]");
+        } catch (e) { seenIds = []; }
+
+        let changed = false;
+        snap.docs.forEach(d => {
+          const n = { id: d.id, ...d.data() };
+          if (seenIds.includes(n.id)) return;
+          const isTarget =
+            (n.targetSupId && String(n.targetSupId) === myId) ||
+            (n.targetLogin && myLogin && String(n.targetLogin).trim().toLowerCase() === myLogin);
+          if (!isTarget) return;
+
+          // Mark as seen so it only fires once for this supervisor
+          seenIds.push(n.id);
+          changed = true;
+
+          const title = "🔔 Навбатдорӣ — Хобгоҳ";
+          const msg = n.message || `Шумо барои рӯзи ${n.dayLabel || ''} навбатдор таъин шудед!`;
+
+          if (typeof window !== "undefined" && window.khobgoh?.showToast) {
+            window.khobgoh.showToast(msg, "info");
+          }
+          if (typeof navigator !== "undefined" && navigator.vibrate) {
+            try { navigator.vibrate([200, 100, 200]); } catch (e) {}
+          }
+          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+            try {
+              if (navigator.serviceWorker?.ready) {
+                navigator.serviceWorker.ready.then(reg => {
+                  reg.showNotification(title, {
+                    body: msg,
+                    icon: "./assets/icon-192.png",
+                    badge: "./assets/icon-192.png",
+                    tag: n.id
+                  });
+                }).catch(() => new Notification(title, { body: msg, icon: "./assets/icon-192.png" }));
+              } else {
+                new Notification(title, { body: msg, icon: "./assets/icon-192.png" });
+              }
+            } catch (e) {}
+          }
+
+          // Clean up delivered notification from Firestore
+          this.fb.deleteDoc(this.fb.doc(db, "duty_notifications", n.id)).catch(() => {});
+        });
+
+        if (changed) {
+          try {
+            localStorage.setItem("khobgoh_seen_duty_notifs", JSON.stringify(seenIds.slice(-50)));
+          } catch (e) {}
+        }
+      }, err => console.debug("Duty notifications info:", err));
+      this.unsubscribers.push(unsub);
+    } catch (e) {
+      console.debug("Duty notifications init error:", e);
     }
 
     // 7. Activities Matrix listener
@@ -401,6 +471,28 @@ class SyncManager {
     }
   }
 
+  async sendDutyNotifications(dayKey, dayLabel, appointedSupervisors = []) {
+    if (!this.fb || !Array.isArray(appointedSupervisors) || appointedSupervisors.length === 0) return;
+    try {
+      const now = Date.now();
+      for (const sup of appointedSupervisors) {
+        if (!sup || !sup.id) continue;
+        const notifId = `duty_${dayKey}_${sup.id}_${now}`;
+        await this.fb.setDoc(this.fb.doc(this.fb.db, "duty_notifications", notifId), {
+          targetSupId: String(sup.id),
+          targetLogin: String(sup.login || ""),
+          targetName: sup.name || "",
+          dayKey,
+          dayLabel,
+          message: `Шумо барои рӯзи ${dayLabel} навбатдор таъин шудед!`,
+          createdAt: now
+        });
+      }
+    } catch (e) {
+      console.warn("sendDutyNotifications cloud write:", e);
+    }
+  }
+
   async syncActivity(item, isDelete = false) {
     if (!this.fb) return;
     try {
@@ -528,6 +620,9 @@ class SyncManager {
     try {
       if (typeof localStorage !== "undefined") {
         localStorage.setItem("khobgoh_auth_session", JSON.stringify(profile));
+      }
+      if (typeof Notification !== "undefined" && Notification.permission === "default") {
+        Notification.requestPermission().catch(() => {});
       }
     } catch (e) {}
     this.subscribeCollections();

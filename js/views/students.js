@@ -1,5 +1,5 @@
 // Khobgoh Students View v3.0 (Bulletproof & Responsive)
-import { store } from "../store.js?v=3.11";
+import { store } from "../store.js?v=3.12";
 
 export function renderStudents() {
   const t = (k) => store.t(k);
@@ -14,7 +14,7 @@ export function renderStudents() {
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:16px;">
         <div>
           <h1 style="font-size:24px; font-weight:800; margin:0 0 4px 0; color:var(--text-main);">${t('students_title')}</h1>
-          <p style="margin:0; color:var(--text-muted); font-size:14px;">${t('students_subtitle')} (Ҳамагӣ: <b>${students.length}</b> талаба)</p>
+          <p style="margin:0; color:var(--text-muted); font-size:14px;">Ҳамагӣ: <b>${students.length}</b> талаба</p>
         </div>
         ${canAdd ? `
           <button class="btn btn-primary" onclick="window.khobgoh.openAddStudentModal()">

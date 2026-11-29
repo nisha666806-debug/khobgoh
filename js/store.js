@@ -1,7 +1,7 @@
-// Khobgoh Central State Store with LocalStorage persistence v3.11
-import { initialData } from "./data.js?v=3.11";
-import { translations } from "./translations.js?v=3.11";
-import { syncManager } from "./sync.js?v=3.11";
+// Khobgoh Central State Store with LocalStorage persistence v3.12
+import { initialData } from "./data.js?v=3.12";
+import { translations } from "./translations.js?v=3.12";
+import { syncManager } from "./sync.js?v=3.12";
 
 const STORAGE_KEY = "khobgoh_state_v3_10";
 
@@ -169,31 +169,52 @@ class Store {
     }
   }
 
+  // Helper: Find first free bed in a student room
+  getFreeStudentBed(roomId) {
+    const cleanRoom = String(roomId || "101").trim();
+    const roomObj = (this.state.rooms || []).find(r => String(r.id) === cleanRoom);
+    const capacity = Number(roomObj?.capacity || 8);
+    const takenBeds = new Set(
+      (this.state.students || [])
+        .filter(s => String(s.room) === cleanRoom && s.status === "Active")
+        .map(s => Number(s.bed))
+    );
+    for (let b = 1; b <= capacity; b++) {
+      if (!takenBeds.has(b)) return b;
+    }
+    return takenBeds.size + 1;
+  }
+
   // --- Students CRUD ---
   addStudent(student) {
     if (!this.canManageStudents()) {
-      throw new Error("Танҳо Мудир ё Сармураббӣ метавонанд донишҷӯёнро дохил кунанд.");
+      throw new Error("Танҳо Мудир ё Сармураббӣ метавонанд талабагонро дохил кунанд.");
     }
 
     const id = "std_" + Date.now();
     const roomNum = String(student.room || "101").trim();
     // Auto-create room if not exists
-    if (!this.state.rooms.some(r => r.id === roomNum)) {
-      this.state.rooms.push({
+    if (!this.state.rooms.some(r => String(r.id) === roomNum)) {
+      const createdRoom = {
         id: roomNum,
         name: `Ҳуҷраи ${roomNum}`,
         floor: parseInt(roomNum[0]) || 1,
         type: "student",
-        capacity: 8
-      });
+        capacity: 8,
+        supervisorId: ""
+      };
+      this.state.rooms.push(createdRoom);
+      syncManager.syncRoom(createdRoom);
     }
+
+    const assignedBed = student.bed ? Number(student.bed) : this.getFreeStudentBed(roomNum);
 
     const newStudent = {
       id,
       studentId: student.studentId || `KH-${Date.now().toString().slice(-4)}`,
       name: student.name,
       room: roomNum,
-      bed: Number(student.bed || 1),
+      bed: assignedBed,
       course: student.course || "Синфи 10",
       phone: student.phone || "",
       admissionDate: student.admissionDate || new Date().toISOString().split("T")[0],
@@ -251,18 +272,28 @@ class Store {
     if (!this.canManageRooms()) {
       throw new Error("Танҳо Сармураббӣ ё Мудир метавонанд ҳуҷраро таҳрир кунанд.");
     }
-    const target = this.state.rooms.find(r => r.id === oldId);
+    const cleanOldId = String(oldId).trim();
+    const target = this.state.rooms.find(r => String(r.id) === cleanOldId);
     if (!target) return;
 
-    const newId = updates.id ? String(updates.id).trim() : oldId;
-    if (newId !== oldId) {
-      syncManager.syncRoom({ id: oldId }, true);
+    const newId = updates.id ? String(updates.id).trim() : cleanOldId;
+    if (newId !== cleanOldId) {
+      syncManager.syncRoom({ id: cleanOldId }, true);
       this.state.students.forEach(s => {
-        if (s.room === oldId) s.room = newId;
+        if (String(s.room) === cleanOldId) {
+          s.room = newId;
+          syncManager.syncStudent(s);
+        }
       });
-      if (this.state.roomLeaders[oldId]) {
-        this.state.roomLeaders[newId] = this.state.roomLeaders[oldId];
-        delete this.state.roomLeaders[oldId];
+      this.state.supervisors.forEach(sup => {
+        if (String(sup.room) === cleanOldId) {
+          sup.room = newId;
+          syncManager.syncSupervisor(sup);
+        }
+      });
+      if (this.state.roomLeaders[cleanOldId]) {
+        this.state.roomLeaders[newId] = this.state.roomLeaders[cleanOldId];
+        delete this.state.roomLeaders[cleanOldId];
       }
       target.id = newId;
     }
@@ -281,20 +312,25 @@ class Store {
     if (!this.canManageRooms()) {
       throw new Error("Танҳо Сармураббӣ ё Мудир метавонанд ҳуҷраро хориҷ кунанд.");
     }
-    this.state.rooms = this.state.rooms.filter(r => r.id !== roomId);
-    delete this.state.roomLeaders[roomId];
+    const cleanId = String(roomId).trim();
+    this.state.rooms = this.state.rooms.filter(r => String(r.id) !== cleanId);
+    delete this.state.roomLeaders[cleanId];
     this.saveState();
-    syncManager.syncRoom({ id: roomId }, true);
+    syncManager.syncRoom({ id: cleanId }, true);
   }
 
   setRoomSupervisor(roomId, supervisorId) {
     if (!this.canManageRooms()) {
       throw new Error("Танҳо Сармураббӣ ё Мудир метавонанд масъули ҳуҷраро таъин кунанд.");
     }
-    const room = this.state.rooms.find(r => r.id === roomId);
+    const cleanRoomId = String(roomId).trim();
+    const room = this.state.rooms.find(r => String(r.id) === cleanRoomId);
     if (room) {
-      room.supervisorId = supervisorId;
+      const sup = (this.state.supervisors || []).find(s => String(s.id) === String(supervisorId));
+      room.supervisorId = supervisorId ? String(supervisorId) : "";
+      room.supervisorName = sup ? sup.name : "";
       this.saveState();
+      syncManager.syncRoom(room);
     }
   }
 

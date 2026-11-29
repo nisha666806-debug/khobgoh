@@ -1,5 +1,5 @@
 // Khobgoh Attendance View v2.2
-import { store } from "../store.js?v=3.11";
+import { store } from "../store.js?v=3.12";
 
 export function renderAttendance() {
   const t = (k) => store.t(k);
@@ -32,8 +32,7 @@ export function renderAttendance() {
     <div class="page-container">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:16px;">
         <div>
-          <h1 style="font-size:24px; font-weight:800; margin:0 0 4px 0; color:var(--text-main);">${t('att_title')}</h1>
-          <p style="margin:0; color:var(--text-muted); font-size:14px;">${t('att_subtitle')}</p>
+          <h1 style="font-size:24px; font-weight:800; margin:0; color:var(--text-main);">${t('att_title')}</h1>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button class="btn btn-secondary btn-sm" onclick="window.khobgoh.markAllPresent('${currentDate}')">
